@@ -25,10 +25,22 @@ const FIELD_GUIDE = [
   'A null rate or uplift means there is not enough data yet.',
 ]
 
+function reasonKey(label: string) {
+  const key = label.trim().toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ')
+  if (key === 'not owner' || key === 'not their vehicle') return 'not their vehicle'
+  if (key === 'vehicle sold' || key === 'sold the vehicle') return 'sold the vehicle'
+  if (key === 'no longer their vehicle' || key === 'no longer owns' || key === 'no longer owns it') return 'no longer owns it'
+  if (key === 'vehicle off the road' || key === 'off the road') return 'off the road'
+  if (key === 'booked elsewhere') return 'booked elsewhere'
+  if (key === 'data removal request' || key === 'asked to delete their data') return 'asked to delete their data'
+  return key
+}
+
 function reasonSlices(reasons: Performance['reasons'], groups: Record<string, string>, names: Record<string, string>) {
   const totals = new Map<string, number>()
   for (const reason of reasons) {
-    const label = groups[reason.label] ?? names[reason.label] ?? reason.label
+    const key = reasonKey(reason.label)
+    const label = groups[key] ?? names[key] ?? reason.label
     totals.set(label, (totals.get(label) ?? 0) + reason.count)
   }
   return [...totals.entries()]
