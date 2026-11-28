@@ -20,10 +20,21 @@ const FIELD_GUIDE = [
   'Rates are fractions from 0 to 1. funnel.rate and by_station.rate = converted / delivered, where converted means booked.',
   'holdout = customers deliberately not messaged (10%); holdout_converted = how many of them booked anyway. uplift = rate minus the hold-out booking rate.',
   'send_hours gives reply_rate and booking_rate for messages sent in that weekday and hour. It lists every cell, including those with few sends; the page only shows cells with 10 or more sends.',
-  'by_message.step: opener is the first message. reminder_2 is the 7-day reminder. reminder_1 is the 14-day reminder and reminder_3 is after the deadline; both are left out of the table while switched off.',
+  'by_message.step: opener is the first message. reminder_2 is the day 7 reminder. reminder_1 is the day 14 reminder and reminder_3 is the past due reminder; both are left out of the table while switched off.',
   'bookings_per_week.by_step counts each booking under the last message the customer got before booking.',
   'A null rate or uplift means there is not enough data yet.',
 ]
+
+function reasonSlices(reasons: Performance['reasons'], groups: Record<string, string>, names: Record<string, string>) {
+  const totals = new Map<string, number>()
+  for (const reason of reasons) {
+    const label = groups[reason.label] ?? names[reason.label] ?? reason.label
+    totals.set(label, (totals.get(label) ?? 0) + reason.count)
+  }
+  return [...totals.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([label, value]) => ({ key: label, label, value }))
+}
 
 function rawExport(data: Performance, range: Range, rangeLabel: string) {
   return JSON.stringify({
@@ -144,7 +155,7 @@ function Report({ data, timing }: { data: Performance; timing: Timing | null }) 
         </Card>
         <Card title={p.reasons}>
           {data.reasons.length
-            ? <PieChart label={p.reasons} slices={data.reasons.map((reason) => ({ key: reason.label, label: t.prod.reasonNames[reason.label] ?? reason.label, value: reason.count }))} />
+            ? <PieChart label={p.reasons} slices={reasonSlices(data.reasons, t.prod.reasonGroups, t.prod.reasonNames)} />
             : <p className="k1-hint">{p.noReasons}</p>}
         </Card>
       </div>

@@ -347,10 +347,14 @@ function performance(range: Range): Performance {
     }),
     matrix,
     reasons: [
-      { label: 'already booked elsewhere', count: Math.round(weekCount * 4.5) },
-      { label: 'car sold or scrapped', count: Math.round(weekCount * 2.2) },
-      { label: 'wants to call the station', count: Math.round(weekCount * 1.8) },
-      { label: 'price', count: Math.round(weekCount * 1.1) },
+      { label: 'sold the vehicle', count: 4 },
+      { label: 'no longer owns it', count: 3 },
+      { label: 'no longer in use', count: 2 },
+      { label: 'off the road', count: 1 },
+      { label: 'not their vehicle', count: 5 },
+      { label: 'not in their name', count: 1 },
+      { label: 'already inspected', count: 1 },
+      { label: 'booked elsewhere', count: 1 },
     ],
   }
 }
