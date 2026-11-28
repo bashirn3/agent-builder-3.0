@@ -1,22 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { isSample, ProdError, prodApi, type Batch, type Controls, type Settings, type SettingsPatch, type Timing } from '../../data/prodApi'
+import { isSample, ProdError, prodApi, reminderSwitchedOff, type Controls, type Settings, type SettingsPatch, type Step, type Timing } from '../../data/prodApi'
 import { copy, useCopy } from '../../i18n'
 import { Spinner, Switch } from '../../ui/controls'
 import { DayRange } from '../../ui/DayRange'
 import { Dialog } from '../../ui/overlay'
-import { RankTable } from './charts'
-import { CardsSkeleton, ErrorState, fmtDay, fmtNum, fmtTime, ProdHead, prodMessage, stepLabel, useProdData } from './shared'
+import { CardsSkeleton, ErrorState, fmtNum, ProdHead, prodMessage, useProdData } from './shared'
 
 type Notify = (toast: { title: string; body: string; tone?: 'success' | 'error' }) => void
 type Plan = Pick<Settings, 'window' | 'timing' | 'daily_cap' | 'sending_hours'>
-type Confirm = { kind: 'bot' | 'outreach' } | { kind: 'release'; batch: Batch }
+type Confirm = { kind: 'bot' | 'outreach' }
 
 const TIMING: Array<keyof Timing> = ['reminder_1_days_before', 'reminder_2_days_before', 'reminder_3_days_after', 'gap_after_opener_days', 'gap_between_days']
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7]
 const TIMES = Array.from({ length: 49 }, (_, step) => `${String(Math.floor(step / 2)).padStart(2, '0')}:${step % 2 ? '30' : '00'}`)
-const RELEASABLE: Batch['status'][] = ['proposed', 'held']
-const HOLDABLE: Batch['status'][] = ['proposed', 'released', 'sending']
-
 // The backend takes any HH:MM, so a saved time off the half-hour grid stays selectable.
 const timeOptions = (times: string[], current: string) => times.includes(current) ? times : [...times, current].sort()
 
@@ -104,29 +100,12 @@ export function ControlPage({ notify }: { notify: Notify }) {
     void save({ stations }, `station-${id}-${field}`, { title: p.saved, body: p.atOnce })
   }
 
-  const runBatch = async (batch: Batch, action: 'release' | 'hold') => {
-    setSaving(action)
-    try {
-      const result = await (action === 'release' ? prodApi.releaseBatch(batch.id) : prodApi.holdBatch(batch.id)) as Batch & { batch?: Batch }
-      const next = result.batch ?? result
-      setData((current) => current && { ...current, batch: { ...batch, ...next, by_station: next.by_station ?? batch.by_station, by_message: next.by_message ?? batch.by_message } })
-      notify({ title: action === 'release' ? p.released : p.held, body: action === 'release' ? p.releasedBody(batch.total) : p.heldBody })
-    } catch (error) {
-      notify({ tone: 'error', title: p.notSaved, body: failure(error) })
-    } finally {
-      setSaving(null)
-    }
-  }
-
   const onConfirm = () => {
     if (!confirm) return
     const current = confirm
     setConfirm(null)
-    if (current.kind === 'release') { if (sendingReady) void runBatch(current.batch, 'release') }
-    else {
-      const field = current.kind === 'bot' ? 'bot_on' : 'outreach_on'
-      void save({ [field]: false }, field, { title: p.saved, body: current.kind === 'bot' ? p.botOffDone : p.outreachOffDone })
-    }
+    const field = current.kind === 'bot' ? 'bot_on' : 'outreach_on'
+    void save({ [field]: false }, field, { title: p.saved, body: current.kind === 'bot' ? p.botOffDone : p.outreachOffDone })
   }
 
   const setTiming = (key: keyof Timing, value: string) => {
@@ -142,14 +121,13 @@ export function ControlPage({ notify }: { notify: Notify }) {
 
   const hoursValid = plan ? plan.sending_hours.from < plan.sending_hours.to && plan.sending_hours.days.length > 0 : true
   const capValid = plan ? plan.daily_cap >= 0 && plan.daily_cap <= 1000 : true
+  const remindersOff = plan ? reminderSwitchedOff(plan.timing) : new Set<Step>()
 
   const confirmCopy = confirm?.kind === 'bot'
     ? { title: p.botOffTitle, body: p.botOffBody, action: p.turnOff }
     : confirm?.kind === 'outreach'
       ? { title: p.outreachOffTitle, body: p.outreachOffBody, action: p.turnOff }
-      : confirm?.kind === 'release'
-        ? { title: p.releaseTitle, body: p.releaseBody(confirm.batch.total), action: p.release }
-        : null
+      : null
 
   return (
     <div className="k1-page k1-prod k1-prod--settings">
@@ -215,15 +193,26 @@ export function ControlPage({ notify }: { notify: Notify }) {
                 <p className="k1-hint">{p.windowHint}</p>
               </div>
 
-              {TIMING.map((key) => (
-                <label key={key} className="k1-set__row">
-                  <span className="k1-set__label"><strong>{p.timing[key]}</strong></span>
-                  <span className="k1-prod-number">
-                    <input className="k1-input" type="number" min={0} max={60} inputMode="numeric" value={plan.timing[key]} onChange={(event) => setTiming(key, event.target.value)} />
-                    <span>{p.dayUnit}</span>
-                  </span>
-                </label>
-              ))}
+              {TIMING.map((key) => {
+                const step: Step | null = key === 'reminder_1_days_before' ? 'reminder_1' : key === 'reminder_3_days_after' ? 'reminder_3' : null
+                if (step && remindersOff.has(step)) {
+                  return (
+                    <div key={key} className="k1-set__row">
+                      <span className="k1-set__label"><strong>{t.prod.steps[step]}</strong></span>
+                      <span className="k1-prod-number k1-prod-number--read"><strong>{p.off}</strong></span>
+                    </div>
+                  )
+                }
+                return (
+                  <label key={key} className="k1-set__row">
+                    <span className="k1-set__label"><strong>{p.timing[key]}</strong></span>
+                    <span className="k1-prod-number">
+                      <input className="k1-input" type="number" min={0} max={60} inputMode="numeric" value={plan.timing[key]} onChange={(event) => setTiming(key, event.target.value)} />
+                      <span>{p.dayUnit}</span>
+                    </span>
+                  </label>
+                )
+              })}
               <label className="k1-set__row">
                 <span className="k1-set__label"><strong>{p.dailyCap}</strong></span>
                 <span className="k1-prod-number">
@@ -239,24 +228,6 @@ export function ControlPage({ notify }: { notify: Notify }) {
                     <small>{p.totalCapHint}</small>
                   </span>
                   <span className="k1-prod-number k1-prod-number--read"><strong>{fmtNum(data.daily_total_cap)}</strong><span>{p.perDay}</span></span>
-                </div>
-              )}
-              {data.cap_today !== undefined && (
-                <div className="k1-set__row">
-                  <span className="k1-set__label">
-                    <strong>{p.capToday}</strong>
-                    <small>{p.capTodayHint(data.ramp?.start_date ? fmtDay(data.ramp.start_date, true) : null)}</small>
-                  </span>
-                  <span className="k1-prod-number k1-prod-number--read"><strong>{fmtNum(data.cap_today)}</strong><span>{p.perDay}</span></span>
-                </div>
-              )}
-              {data.pacing && (
-                <div className="k1-set__row">
-                  <span className="k1-set__label">
-                    <strong>{p.pacing}</strong>
-                    <small>{p.pacingHint}</small>
-                  </span>
-                  <span className="k1-prod-number k1-prod-number--read"><strong>{p.pacingValue(data.pacing.min_gap_minutes, data.pacing.max_gap_minutes)}</strong></span>
                 </div>
               )}
 
@@ -284,36 +255,6 @@ export function ControlPage({ notify }: { notify: Notify }) {
             </fieldset>
           </Section>
 
-          <BatchCard
-            controls={data}
-            sendingReady={sendingReady}
-            editable={editable}
-            busy={saving}
-            onRelease={(batch) => setConfirm({ kind: 'release', batch })}
-            onHold={(batch) => void runBatch(batch, 'hold')}
-          />
-
-          <Section title={p.history} description={p.historyHint}>
-            {data.history.length ? (
-              <div className="k1-set__table">
-                <table className="k1-table">
-                  <thead>
-                    <tr><th scope="col">{p.date}</th><th scope="col" className="k1-table__num">{t.prod.funnel.sent}</th><th scope="col" className="k1-table__num">{t.prod.funnel.delivered}</th><th scope="col" className="k1-table__num">{p.failed}</th></tr>
-                  </thead>
-                  <tbody>
-                    {data.history.map((day) => (
-                      <tr key={day.date} className="is-static">
-                        <td>{fmtDay(day.date)}</td>
-                        <td className="k1-table__num">{fmtNum(day.sent)}</td>
-                        <td className="k1-table__num">{fmtNum(day.delivered)}</td>
-                        <td className={`k1-table__num${day.failed ? ' k1-prod-fail' : ''}`}>{fmtNum(day.failed)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : <p className="k1-hint">{p.noHistory}</p>}
-          </Section>
         </>
       )}
 
@@ -321,7 +262,7 @@ export function ControlPage({ notify }: { notify: Notify }) {
         <p className="k1-dialog__text">{confirmCopy?.body}</p>
         <footer className="k1-dialog__foot">
           <button type="button" className="k1-btn k1-btn--outline" onClick={() => setConfirm(null)}>{t.common.cancel}</button>
-          <button type="button" className={`k1-btn ${confirm?.kind === 'release' ? 'k1-btn--primary' : 'k1-btn--danger'}`} onClick={onConfirm}>{confirmCopy?.action}</button>
+          <button type="button" className="k1-btn k1-btn--danger" onClick={onConfirm}>{confirmCopy?.action}</button>
         </footer>
       </Dialog>
     </div>
@@ -353,43 +294,5 @@ function SwitchRow({ label, hint, checked, disabled, pending, onChange }: { labe
       </span>
       <Switch checked={checked} disabled={disabled} label={label} onChange={onChange} />
     </div>
-  )
-}
-
-function BatchCard({ controls, sendingReady, editable, busy, onRelease, onHold }: { controls: Controls; sendingReady: boolean; editable: boolean; busy: string | null; onRelease: (batch: Batch) => void; onHold: (batch: Batch) => void }) {
-  const t = useCopy()
-  const p = t.prod.control
-  const { batch, release } = controls
-  const most = batch ? Math.max(1, ...batch.by_station.map((row) => row.count), ...batch.by_message.map((row) => row.count)) : 1
-  return (
-    <Section
-      title={p.batch}
-      description={batch ? (batch.planned_for ? p.plannedFor(fmtDay(batch.planned_for, true), fmtTime(batch.created_at)) : p.proposedAt(fmtTime(batch.created_at))) : undefined}
-      aside={<span className="k1-tag">{release === 'manual' ? p.manual : p.auto}</span>}
-      footer={batch ? (release === 'manual' ? (
-        <>
-          <p className="k1-hint">{!sendingReady && RELEASABLE.includes(batch.status) ? p.notConnectedBatch : batch.status === 'proposed' ? p.nothingSends : batch.status === 'held' || batch.status === 'cancelled' ? p.heldNote : batch.status === 'sent' ? p.sentNote : p.releasedNote}</p>
-          <button type="button" className="k1-btn k1-btn--outline" disabled={!editable || !HOLDABLE.includes(batch.status) || busy !== null} aria-busy={busy === 'hold'} onClick={() => onHold(batch)}>
-            {busy === 'hold' && <Spinner />}{p.hold}
-          </button>
-          <button type="button" className="k1-btn k1-btn--primary" disabled={!editable || !sendingReady || !RELEASABLE.includes(batch.status) || busy !== null} aria-busy={busy === 'release'} onClick={() => onRelease(batch)}>
-            {busy === 'release' && <Spinner />}{['released', 'sending', 'sent'].includes(batch.status) ? p.releasedButton : p.release}
-          </button>
-        </>
-      ) : <p className="k1-hint">{p.autoNote}</p>) : undefined}
-    >
-      {!batch ? <p className="k1-hint">{p.noBatch}</p> : (
-        <>
-          <div className="k1-set__row">
-            <span className="k1-set__label"><strong className="k1-set__big">{p.batchOf(fmtNum(batch.total))}</strong></span>
-            <span className={`k1-status k1-status--batch-${batch.status}`}>{p.batchStatus[batch.status]}</span>
-          </div>
-          <div className="k1-prod-batch__split">
-            <RankTable head={[p.byStation, '']} rows={batch.by_station.map((row) => ({ key: row.station, label: row.station, value: fmtNum(row.count), share: row.count / most }))} />
-            <RankTable head={[p.byMessage, '']} rows={batch.by_message.map((row) => ({ key: row.step, label: stepLabel(row.step), value: fmtNum(row.count), share: row.count / most }))} />
-          </div>
-        </>
-      )}
-    </Section>
   )
 }

@@ -1,7 +1,7 @@
 import { isSample, prodApi } from '../../data/prodApi'
 import { useCopy } from '../../i18n'
 import { href } from '../../routes'
-import { CalendarDays, Check, MessageCircle, MessagesSquare } from '../../ui/icons'
+import { CalendarDays, Check, MessageCircle, MessagesSquare, Users } from '../../ui/icons'
 import { AreaChart, StatCard } from './charts'
 import { Card, CardsSkeleton, DatePill, ErrorState, fmtDay, fmtNum, fmtRate, ProdHead, useProdData } from './shared'
 
@@ -14,8 +14,8 @@ export function HomePage() {
   const days = (week?.bookings_per_day ?? []).filter((day) => day.day.slice(0, 10) <= today).slice(-7)
   const byDay = days.length > 0
   const points = byDay
-    ? days.map((day) => ({ key: day.day, booked: day.booked, delivered: day.delivered }))
-    : (week?.bookings_per_week.slice(-8) ?? []).map((item) => ({ key: item.week_start, booked: item.booked, delivered: item.delivered }))
+    ? days.map((day) => ({ key: day.day, booked: day.booked, delivered: day.delivered, reminded: day.reminded ?? 0 }))
+    : (week?.bookings_per_week.slice(-8) ?? []).map((item) => ({ key: item.week_start, booked: item.booked, delivered: item.delivered, reminded: item.reminded ?? 0 }))
   const hasDelivered = points.some((point) => point.delivered !== undefined)
 
   return (
@@ -25,8 +25,9 @@ export function HomePage() {
       </ProdHead>
       {loading ? <CardsSkeleton /> : error && !data ? <ErrorState error={error} onRetry={reload} /> : data && (
         <>
-          <div className="k1-stat-cards">
+          <div className="k1-stat-cards k1-stat-cards--five">
             <StatCard icon={<Check size={14} />} label={t.prod.funnel.delivered} value={fmtNum(data.this_week.delivered)} />
+            <StatCard icon={<Users size={14} />} label={t.prod.funnel.reached} value={fmtNum(data.this_week.reached ?? 0)} />
             <StatCard icon={<MessagesSquare size={14} />} label={t.prod.funnel.replied} value={fmtNum(data.this_week.replied)} />
             <StatCard icon={<CalendarDays size={14} />} label={t.prod.funnel.booked} value={fmtNum(data.this_week.booked_customers ?? data.this_week.booked)} />
             <StatCard icon={<MessageCircle size={14} />} label={t.prod.funnel.bookedThroughChat} value={fmtNum(data.this_week.booked_in_chat ?? data.this_week.booked)} />
@@ -38,7 +39,10 @@ export function HomePage() {
               scale="log"
               x={points.map((point) => ({ key: point.key, label: fmtDay(point.key) }))}
               series={[
-                ...(hasDelivered ? [{ key: 'delivered', label: t.prod.funnel.delivered, color: '#93c5fd', values: points.map((point) => point.delivered ?? 0) }] : []),
+                ...(hasDelivered ? [
+                  { key: 'delivered', label: t.prod.funnel.delivered, color: '#93c5fd', values: points.map((point) => point.delivered ?? 0) },
+                  { key: 'reminded', label: p.reminded, color: '#3b82f6', values: points.map((point) => point.reminded) },
+                ] : []),
                 { key: 'booked', label: t.prod.funnel.booked, color: '#1d4ed8', values: points.map((point) => point.booked) },
               ]}
               footer={hasDelivered ? (index) => {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { isSample, prodApi, type Performance, type Range, type Step } from '../../data/prodApi'
+import { isSample, prodApi, reminderSwitchedOff, type Performance, type Range, type Step, type Timing } from '../../data/prodApi'
 import { useCopy } from '../../i18n'
 import { CalendarDays, Check, Copy, MessagesSquare, Optimise } from '../../ui/icons'
 import { BarChart, PieChart, RankTable, StatCard } from './charts'
@@ -8,7 +8,7 @@ import { Card, CardsSkeleton, EmptyState, ErrorState, fmtDay, fmtNum, fmtRate, f
 const RANGES: Range[] = ['week', 'month', 'all']
 const MIN_SENDS = 10
 const UPLIFT_SHOWN_ABOVE = 0.05
-const MATRIX_COLUMNS = ['eligible', 'delivered', 'replied', 'booked_in_chat', 'left_list', 'converted', 'holdout', 'holdout_converted', 'stops', 'handoffs'] as const
+const MATRIX_COLUMNS = ['eligible', 'delivered', 'replied', 'booked_in_chat', 'left_list', 'converted', 'stops', 'handoffs'] as const
 
 type Notify = (toast: { title: string; body: string; tone?: 'success' | 'error' }) => void
 
@@ -17,13 +17,36 @@ const FIELD_GUIDE = [
   'Customers whose vehicle inspection deadline is near get a WhatsApp first message and up to 3 reminders, and can book in the chat.',
   'Times and weekdays are Europe/Helsinki. weekday 1 = Monday. week_start is the Monday of the week.',
   'funnel.left_list = customers who dropped off K1\'s daily list (booked or inspected elsewhere); funnel.stops = customers who asked us to stop messaging them in the period.',
-  'Rates are fractions from 0 to 1. funnel.rate and by_station.rate = converted / delivered, where converted means booked.',
+  'Rates are fractions from 0 to 1. funnel.sent and funnel.delivered count messages. funnel.people_messaged and funnel.people_reached count customers. funnel.rate = converted / people_reached, where converted means booked.',
   'holdout = customers deliberately not messaged (10%); holdout_converted = how many of them booked anyway. uplift = rate minus the hold-out booking rate.',
   'send_hours gives reply_rate and booking_rate for messages sent in that weekday and hour. It lists every cell, including those with few sends; the page only shows cells with 10 or more sends.',
-  'by_message.step: opener is the first message, reminder_1 to reminder_3 follow it; reminder_3 goes out after the deadline.',
+  'by_message.step: opener is the first message. reminder_2 is the day 7 reminder. reminder_1 is the day 14 reminder and reminder_3 is the past due reminder; both are left out of the table while switched off.',
   'bookings_per_week.by_step counts each booking under the last message the customer got before booking.',
   'A null rate or uplift means there is not enough data yet.',
 ]
+
+function reasonKey(label: string) {
+  const key = label.trim().toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ')
+  if (key === 'not owner' || key === 'not their vehicle') return 'not their vehicle'
+  if (key === 'vehicle sold' || key === 'sold the vehicle') return 'sold the vehicle'
+  if (key === 'no longer their vehicle' || key === 'no longer owns' || key === 'no longer owns it') return 'no longer owns it'
+  if (key === 'vehicle off the road' || key === 'off the road') return 'off the road'
+  if (key === 'booked elsewhere') return 'booked elsewhere'
+  if (key === 'data removal request' || key === 'asked to delete their data') return 'asked to delete their data'
+  return key
+}
+
+function reasonSlices(reasons: Performance['reasons'], groups: Record<string, string>, names: Record<string, string>) {
+  const totals = new Map<string, number>()
+  for (const reason of reasons) {
+    const key = reasonKey(reason.label)
+    const label = groups[key] ?? names[key] ?? reason.label
+    totals.set(label, (totals.get(label) ?? 0) + reason.count)
+  }
+  return [...totals.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([label, value]) => ({ key: label, label, value }))
+}
 
 function rawExport(data: Performance, range: Range, rangeLabel: string) {
   return JSON.stringify({
@@ -39,11 +62,17 @@ export function OptimisePage({ notify }: { notify: Notify }) {
   const t = useCopy()
   const p = t.prod.optimise
   const [range, setRange] = useState<Range>('month')
-  const { data, error, loading, refreshing, reload } = useProdData((signal) => prodApi.performance(range, signal), [range])
+  const { data, error, loading, refreshing, reload } = useProdData(async (signal) => {
+    const [performance, controls] = await Promise.all([
+      prodApi.performance(range, signal),
+      prodApi.controls(signal).catch(() => null),
+    ])
+    return { performance, timing: controls?.timing ?? null }
+  }, [range])
 
   const copyAll = () => {
     if (!data) return
-    void navigator.clipboard?.writeText(rawExport(data, range, p.ranges[range]))
+    void navigator.clipboard?.writeText(rawExport(data.performance, range, p.ranges[range]))
       .then(() => notify({ title: p.copied, body: p.copiedBody(p.ranges[range]) }))
       .catch(() => notify({ tone: 'error', title: t.common.copyFailed, body: t.common.clipboardBlocked }))
   }
@@ -61,43 +90,43 @@ export function OptimisePage({ notify }: { notify: Notify }) {
         </div>
       </ProdHead>
       {loading ? <CardsSkeleton /> : error && !data ? <ErrorState error={error} onRetry={reload} /> : data && (
-        data.funnel.sent === 0 ? <EmptyState title={p.empty} body={p.emptyBody} /> : <Report data={data} />
+        data.performance.funnel.sent === 0 ? <EmptyState title={p.empty} body={p.emptyBody} /> : <Report data={data.performance} timing={data.timing} />
       )}
     </div>
   )
 }
 
-function Report({ data }: { data: Performance }) {
+function Report({ data, timing }: { data: Performance; timing: Timing | null }) {
   const t = useCopy()
   const p = t.prod.optimise
   const f = data.funnel
-  const funnel: Array<[string, number]> = [
-    [t.prod.funnel.sent, f.sent],
-    [t.prod.funnel.delivered, f.delivered],
-    [t.prod.funnel.notOnWhatsapp, f.not_on_whatsapp ?? 0],
-    [t.prod.funnel.replied, f.replied],
-    [t.prod.funnel.bookedInChat, f.booked_in_chat],
-    [t.prod.funnel.leftList, f.left_list],
+  const off = timing ? reminderSwitchedOff(timing) : new Set<Step>()
+  const peopleSent = f.people_messaged ?? f.sent
+  const peopleReached = f.people_reached ?? f.delivered
+  const funnel = [
+    { key: 'reached', label: t.prod.funnel.reached, value: `${fmtNum(peopleReached)}/${fmtNum(peopleSent)}`, share: peopleReached / Math.max(1, peopleSent) },
+    { key: 'replied', label: t.prod.funnel.replied, value: fmtNum(f.replied), share: f.replied / Math.max(1, peopleSent) },
+    { key: 'booked', label: t.prod.funnel.bookedInChat, value: fmtNum(f.booked_in_chat), share: f.booked_in_chat / Math.max(1, peopleSent) },
+    { key: 'left', label: t.prod.funnel.leftList, value: fmtNum(f.left_list), share: f.left_list / Math.max(1, peopleSent) },
   ]
   const showUplift = f.uplift != null && f.uplift >= UPLIFT_SHOWN_ABOVE
-  const top = Math.max(1, f.sent)
   const bestRate = Math.max(0.0001, ...data.by_station.map((row) => row.rate ?? 0))
   return (
     <>
       <div className={showUplift ? 'k1-stat-cards' : 'k1-stat-cards k1-stat-cards--three'}>
-        <StatCard icon={<Check size={14} />} label={t.prod.funnel.delivered} value={fmtNum(f.delivered)} />
+        <StatCard icon={<Check size={14} />} label={t.prod.funnel.reached} value={fmtNum(peopleReached)} />
         <StatCard icon={<MessagesSquare size={14} />} label={t.prod.funnel.replied} value={fmtNum(f.replied)} />
-        <StatCard icon={<CalendarDays size={14} />} label={p.rate} value={fmtRate(f.rate)} hint={p.rateHint(fmtNum(f.converted), fmtNum(f.delivered))} />
+        <StatCard icon={<CalendarDays size={14} />} label={p.rate} value={fmtRate(f.rate)} />
         {showUplift && <StatCard icon={<Optimise size={14} />} label={p.uplift} value={fmtUplift(f.uplift)} hint={p.upliftHint(fmtNum(f.holdout_converted), fmtNum(f.holdout))} />}
       </div>
 
-      <BookedAfter data={data} />
+      <BookedAfter data={data} off={off} />
 
       <div className="k1-prod-grid k1-prod-grid--two">
         <Card title={p.funnel}>
           <RankTable
             head={[p.stage, p.customers]}
-            rows={funnel.map(([label, value]) => ({ key: label, label, detail: label === t.prod.funnel.notOnWhatsapp ? p.notOnWhatsappHint : undefined, value: fmtNum(value), share: value / top }))}
+            rows={funnel}
           />
         </Card>
         <Card title={p.byStation}>
@@ -122,7 +151,7 @@ function Report({ data }: { data: Performance }) {
                 <tr><th scope="col">{p.message}</th><th scope="col" className="k1-table__num">{t.prod.funnel.sent}</th><th scope="col" className="k1-table__num">{t.prod.funnel.replied}</th><th scope="col" className="k1-table__num">{p.converted}</th></tr>
               </thead>
               <tbody>
-                {data.by_message.map((row) => (
+                {data.by_message.filter((row) => !off.has(row.step)).map((row) => (
                   <tr key={row.step} className="is-static">
                     <td>{stepLabel(row.step)}</td>
                     <td className="k1-table__num">{fmtNum(row.sent)}</td>
@@ -136,7 +165,7 @@ function Report({ data }: { data: Performance }) {
         </Card>
         <Card title={p.reasons}>
           {data.reasons.length
-            ? <PieChart label={p.reasons} slices={data.reasons.map((reason) => ({ key: reason.label, label: t.prod.reasonNames[reason.label] ?? reason.label, value: reason.count }))} />
+            ? <PieChart label={p.reasons} slices={reasonSlices(data.reasons, t.prod.reasonGroups, t.prod.reasonNames)} />
             : <p className="k1-hint">{p.noReasons}</p>}
         </Card>
       </div>
@@ -176,13 +205,13 @@ function Report({ data }: { data: Performance }) {
 const STEP_COLORS: Record<Step, string> = { opener: '#1d4ed8', reminder_1: '#3b82f6', reminder_2: '#60a5fa', reminder_3: '#93c5fd' }
 const STEPS: Step[] = ['opener', 'reminder_1', 'reminder_2', 'reminder_3']
 
-function BookedAfter({ data }: { data: Performance }) {
+function BookedAfter({ data, off }: { data: Performance; off: Set<Step> }) {
   const p = useCopy().prod.optimise
   const weeks = data.bookings_per_week
   const x = weeks.map((week) => ({ key: week.week_start, label: fmtDay(week.week_start) }))
   const byStep = weeks.some((week) => week.by_step)
   const raw = byStep
-    ? STEPS.map((step) => ({ key: step, label: step === 'reminder_3' ? p.lastStep : stepLabel(step), color: STEP_COLORS[step], values: weeks.map((week) => week.by_step?.[step] ?? 0) }))
+    ? STEPS.filter((step) => !off.has(step)).map((step) => ({ key: step, label: stepLabel(step), color: STEP_COLORS[step], values: weeks.map((week) => week.by_step?.[step] ?? 0) }))
     : [
       { key: 'before', label: p.beforeDeadline, color: STEP_COLORS.opener, values: weeks.map((week) => week.before_deadline) },
       { key: 'after', label: p.afterDeadline, color: STEP_COLORS.reminder_3, values: weeks.map((week) => week.after_deadline) },

@@ -1,6 +1,6 @@
 import type {
   Bands, Batch, ConversationDetail, ConversationFilter, ConversationItem, ConversationStatus, Controls, Delivery, HomeData,
-  LeadItem, LeadStatus, MatrixRow, Performance, Range, SettingsPatch, Step,
+  LeadItem, LeadStatus, MatrixRow, Performance, Range, SettingsPatch, Step, WhatsAppReach, WhatsAppStatus,
 } from './prodApi'
 
 // Invented records in the shape of the brief's example responses. Names, plates and numbers are not real customers.
@@ -15,6 +15,25 @@ const FIRST = ['Matti', 'Liisa', 'Juha', 'Anna', 'Timo', 'Sari', 'Mikko', 'Kaisa
 const LAST = ['Virtanen', 'Korhonen', 'Mäkinen', 'Nieminen', 'Mäkelä', 'Hämäläinen', 'Laine', 'Heikkinen', 'Koskinen', 'Järvinen', 'Lehtonen', 'Lindqvist']
 const LETTERS = 'ABCEFGHIJKLMNOPRSTUVXYZ'
 const DAY = 86_400_000
+
+function waOf(index: number): WhatsAppStatus | null {
+  if (index % 19 === 0) return null
+  if (index % 11 === 0) return 'not_on_whatsapp'
+  if (index % 23 === 0) return 'invalid_phone'
+  return 'on_whatsapp'
+}
+
+function reachOf(leads: Array<Pick<LeadItem, 'whatsapp' | 'holdout'>>): WhatsAppReach {
+  const reach: WhatsAppReach = { checked: 0, on_whatsapp: 0, not_on_whatsapp: 0, invalid_phone: 0, unchecked: 0, holdout_unreachable: 0, share_unreachable: null }
+  for (const lead of leads) {
+    if (!lead.whatsapp) { reach.unchecked++; continue }
+    reach.checked++
+    reach[lead.whatsapp]++
+    if (lead.holdout && lead.whatsapp !== 'on_whatsapp') reach.holdout_unreachable++
+  }
+  reach.share_unreachable = reach.checked ? Math.round((reach.not_on_whatsapp + reach.invalid_phone) / reach.checked * 1000) / 1000 : null
+  return reach
+}
 
 let seed = 20261124
 const random = () => {
@@ -133,7 +152,7 @@ const STATUS_PLAN: Plan[] = ['booked', 'no_answer', 'open', 'booked', 'handoff',
 const CONVERSATIONS = STATUS_PLAN.map((status, index) => conversation(index, status))
   .sort((a, b) => b.item.last_message_at.localeCompare(a.item.last_message_at))
 
-const NEXT: Record<Step, Step | null> = { opener: 'reminder_1', reminder_1: 'reminder_2', reminder_2: 'reminder_3', reminder_3: null }
+const NEXT: Record<Step, Step | null> = { opener: 'reminder_2', reminder_1: 'reminder_2', reminder_2: null, reminder_3: null }
 const LEAD_STATUS: LeadStatus[] = ['waiting', 'waiting', 'waiting', 'in_sequence', 'in_sequence', 'in_sequence', 'in_sequence', 'replied', 'booked', 'left_list', 'failed', 'holdout', 'closed']
 
 const LEADS: LeadItem[] = [
@@ -143,7 +162,7 @@ const LEADS: LeadItem[] = [
     const next = status === 'in_sequence' ? NEXT[lastReminder.step] : null
     return {
       id: `l_${400 + index}`, station: item.station, plate: item.plate, phone: item.phone, language: item.language, vehicle: 'M1', product: random() < 0.8 ? '004' : '004e',
-      deadline: detail.customer.deadline, days_left: Math.round((new Date(detail.customer.deadline).getTime() - now) / DAY), status, holdout: false,
+      deadline: detail.customer.deadline, days_left: Math.round((new Date(detail.customer.deadline).getTime() - now) / DAY), status, holdout: false, whatsapp: waOf(index),
       last_message: lastReminder, next_message: next ? { step: next, due_on: isoDay(now + int(1, 6) * DAY) } : null, conversation_id: item.id,
     }
   }),
@@ -155,9 +174,9 @@ const LEADS: LeadItem[] = [
     const delivery: Delivery = status === 'failed' ? 'failed' : random() < 0.6 ? 'read' : 'delivered'
     return {
       id: `l_${500 + index}`, station: who.station, plate: who.plate, phone: masked(who.digits), language: who.language, vehicle: random() < 0.9 ? 'M1' : 'N1', product: random() < 0.8 ? '004' : '004e',
-      deadline: isoDay(now + days * DAY), days_left: days, status, holdout: status === 'holdout',
+      deadline: isoDay(now + days * DAY), days_left: days, status, holdout: status === 'holdout', whatsapp: waOf(index + 40),
       last_message: sent ? { step: 'opener', sent_at: at(now - int(1, 8) * DAY), delivery } : null,
-      next_message: status === 'waiting' ? { step: 'opener', due_on: isoDay(now + int(0, 3) * DAY) } : status === 'in_sequence' ? { step: 'reminder_1', due_on: isoDay(now + int(1, 6) * DAY) } : null,
+      next_message: status === 'waiting' ? { step: 'opener', due_on: isoDay(now + int(0, 3) * DAY) } : status === 'in_sequence' ? { step: 'reminder_2', due_on: isoDay(now + int(1, 6) * DAY) } : null,
       conversation_id: null,
     }
   }),
@@ -167,13 +186,13 @@ const settings: Omit<Controls, 'can_edit' | 'batch' | 'history'> = {
   outreach_on: true,
   sending_ready: true,
   cap_today: 5,
-  daily_total_cap: 60,
+  daily_total_cap: 110,
   pacing: { min_gap_minutes: 6, max_gap_minutes: 17 },
   ramp: { start_date: isoDay(now + DAY), per_sending_day: [5, 5, 6, 6, 8], after: { min: 15, max: 20 } },
   bot_on: true,
   stations: STATIONS.map((station) => ({ ...station, first_messages_on: true, reminders_on: true })),
   window: { min_days: 2, max_days: 21 },
-  timing: { reminder_1_days_before: 10, reminder_2_days_before: 3, reminder_3_days_after: 3, gap_after_opener_days: 7, gap_between_days: 4 },
+  timing: { reminder_1_days_before: 7, reminder_2_days_before: 7, reminder_3_days_after: 60, gap_after_opener_days: 5, gap_between_days: 4 },
   daily_cap: 50,
   sending_hours: { days: [1, 2, 3, 4, 5], from: '09:00', to: '18:00', timezone: 'Europe/Helsinki' },
   holdout_percent: 10,
@@ -223,11 +242,17 @@ function bands(items: LeadItem[]): Bands {
   return { '0-6': count(0, 6), '7-13': count(7, 13), '14-20': count(14, 20), '21-30': count(21, 30) }
 }
 
+function messaged(items: LeadItem[]) {
+  const sent = (item: LeadItem) => item.last_message != null
+  const count = (min: number, max: number) => items.filter((item) => sent(item) && item.days_left >= min && item.days_left <= max).length
+  return { total: items.filter(sent).length, bands: { '0-6': count(0, 6), '7-13': count(7, 13), '14-20': count(14, 20), '21-30': count(21, 30) } as Bands }
+}
+
 function home(): HomeData {
   const items = CONVERSATIONS.map((entry) => entry.item)
   const handoffs = CONVERSATIONS.filter((entry) => entry.detail.conversation.outcome === 'handoff').length
   const failed = LEADS.filter((lead) => lead.status === 'failed').length
-  const weeks = Array.from({ length: 8 }, (_, index) => ({ week_start: weekStart(now - (7 - index) * 7 * DAY), booked: 0, delivered: index < 2 ? 0 : int(150, 230) }))
+  const weeks = Array.from({ length: 8 }, (_, index) => ({ week_start: weekStart(now - (7 - index) * 7 * DAY), booked: 0, delivered: index < 2 ? 0 : int(150, 230), reminded: index < 2 ? 0 : int(20, 60) }))
   for (const week of weeks) week.booked = Math.round(week.delivered * (0.1 + random() * 0.06))
   weeks[7].booked = items.filter((item) => item.status === 'booked').length
   weeks[7].delivered = 207
@@ -250,6 +275,7 @@ function home(): HomeData {
       to: isoDay(new Date(weekStart(now)).getTime() + 6 * DAY),
       sent: 214,
       delivered: 207,
+      reached: 168,
       replied: 61,
       booked: weeks[7].booked,
       booked_in_chat: weeks[7].booked,
@@ -258,11 +284,13 @@ function home(): HomeData {
       bookings_per_day: Array.from({ length: 7 }, (_, index) => ({
         day: isoDay(now - (6 - index) * DAY),
         delivered: int(20, 48),
+        reminded: int(4, 18),
         booked: int(0, 4),
       })),
     },
     value: { delivered_contacts: 712, converted: 94, rate: 94 / 712 },
     leads_left: { in_window: LEADS.filter((lead) => lead.status === 'waiting' && lead.days_left >= settings.window.min_days && lead.days_left <= settings.window.max_days).length, window: settings.window },
+    whatsapp: reachOf(LEADS),
   }
 }
 
@@ -291,11 +319,13 @@ function performance(range: Range): Performance {
   const converted = sum('converted')
   const holdout = sum('holdout')
   const holdoutConverted = sum('holdout_converted')
+  const peopleReached = Math.round(delivered * 0.83)
   return {
     range,
     funnel: {
-      sent: sum('sent'), delivered, read: sum('read'), replied: sum('replied'), booked_in_chat: sum('booked_in_chat'), left_list: sum('left_list'), stops: sum('stops'), converted,
-      rate: delivered ? converted / delivered : null, holdout, holdout_converted: holdoutConverted,
+      sent: sum('sent'), delivered, read: sum('read'), replied: sum('replied'), booked_in_chat: sum('booked_in_chat'), left_list: sum('left_list'), stops: sum('stops'), not_on_whatsapp: 12, whatsapp: reachOf(LEADS),
+      people_messaged: Math.round(sum('sent') * 0.84), people_reached: peopleReached, converted,
+      rate: peopleReached ? converted / peopleReached : null, holdout, holdout_converted: holdoutConverted,
       uplift: holdout >= 20 && delivered ? converted / delivered - holdoutConverted / holdout : null,
     },
     bookings_per_week: weeks.map((week) => {
@@ -327,10 +357,14 @@ function performance(range: Range): Performance {
     }),
     matrix,
     reasons: [
-      { label: 'already booked elsewhere', count: Math.round(weekCount * 4.5) },
-      { label: 'car sold or scrapped', count: Math.round(weekCount * 2.2) },
-      { label: 'wants to call the station', count: Math.round(weekCount * 1.8) },
-      { label: 'price', count: Math.round(weekCount * 1.1) },
+      { label: 'sold the vehicle', count: 4 },
+      { label: 'no longer owns it', count: 3 },
+      { label: 'no longer in use', count: 2 },
+      { label: 'off the road', count: 1 },
+      { label: 'not their vehicle', count: 5 },
+      { label: 'not in their name', count: 1 },
+      { label: 'already inspected', count: 1 },
+      { label: 'booked elsewhere', count: 1 },
     ],
   }
 }
@@ -343,7 +377,7 @@ function applyPatch(patch: SettingsPatch) {
   const range = patch.window ?? settings.window
   if (range.min_days < 0 || range.max_days > 30 || range.min_days > range.max_days) throw { error: 'invalid_window', status: 400 }
   const timing = patch.timing ? { ...settings.timing, ...patch.timing } : settings.timing
-  if (timing.reminder_2_days_before >= timing.reminder_1_days_before) throw { error: 'invalid_timing', status: 400 }
+  if (timing.reminder_2_days_before > timing.reminder_1_days_before) throw { error: 'invalid_timing', status: 400 }
   if (patch.daily_cap !== undefined && (patch.daily_cap < 0 || patch.daily_cap > 1000)) throw { error: 'invalid_daily_cap', status: 400 }
   Object.assign(settings, structuredClone(patch), { timing })
   if (patch.stations) settings.stations = settings.stations.map((station) => ({ ...station, ...patch.stations?.find((item) => item.id === station.id) }))
@@ -369,7 +403,7 @@ function respond(path: string, method: string, query: Record<string, unknown>, b
       && (!query.status || lead.status === query.status)
       && lead.days_left >= min && lead.days_left <= max
       && matches(`${lead.plate} ${lead.phone}`, query.search))
-    return { total: shown.length, bands: bands(shown), ...page(shown, query.cursor, query.limit) }
+    return { total: shown.length, bands: bands(shown), messaged: messaged(shown), ...page(shown, query.cursor, query.limit) }
   }
   if (path === 'performance') return performance((query.range as Range) || 'all')
   if (path === 'controls' && method === 'GET') return controls()
