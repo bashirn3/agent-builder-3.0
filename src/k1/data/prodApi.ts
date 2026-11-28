@@ -94,7 +94,7 @@ export type LeadItem = {
 }
 
 export type Bands = { '0-6': number; '7-13': number; '14-20': number; '21-30': number }
-export type LeadList = { total: number; bands: Bands; items: LeadItem[]; next_cursor: string | null }
+export type LeadList = { total: number; bands: Bands; messaged?: { total: number; bands: Bands }; items: LeadItem[]; next_cursor: string | null }
 
 export type MatrixRow = {
   week_start: string; station: string; eligible: number; holdout: number; sent: number; delivered: number; read: number; replied: number

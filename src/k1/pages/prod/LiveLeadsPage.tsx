@@ -41,6 +41,7 @@ export function LiveLeadsPage({ compact }: { compact: boolean }) {
   const reset = () => setLimit(PAGE)
   const filtered = station !== 'all' || status !== 'all' || Boolean(search) || span.min > 0 || span.max < 30
   const items = data?.items ?? []
+  const sentHint = (sent: number | undefined, total: number) => sent == null || total <= 0 ? undefined : p.sentOf(fmtNum(sent), Math.round((sent / total) * 100))
   const columns = [p.columns.station, p.columns.plate, p.columns.deadline, p.columns.daysLeft, p.columns.language, p.columns.status, p.columns.next, p.columns.last]
   const open = (conversationId: string | null) => { if (conversationId) go({ page: 'liveChats', id: conversationId }) }
 
@@ -50,8 +51,8 @@ export function LiveLeadsPage({ compact }: { compact: boolean }) {
 
       {data && (
         <div className="k1-stat-cards k1-stat-cards--five" aria-label={p.bands}>
-          <StatCard icon={<Users size={14} />} label={p.title} value={fmtNum(data.total ?? items.length)} />
-          {BANDS.map((band) => <StatCard key={band} icon={<CalendarDays size={14} />} label={t.prod.band(band)} value={fmtNum(data.bands[band])} />)}
+          <StatCard icon={<Users size={14} />} label={p.title} value={fmtNum(data.total ?? items.length)} hint={sentHint(data.messaged?.total, data.total ?? items.length)} />
+          {BANDS.map((band) => <StatCard key={band} icon={<CalendarDays size={14} />} label={t.prod.band(band)} value={fmtNum(data.bands[band])} hint={sentHint(data.messaged?.bands[band], data.bands[band])} />)}
         </div>
       )}
 

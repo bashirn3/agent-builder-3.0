@@ -242,6 +242,12 @@ function bands(items: LeadItem[]): Bands {
   return { '0-6': count(0, 6), '7-13': count(7, 13), '14-20': count(14, 20), '21-30': count(21, 30) }
 }
 
+function messaged(items: LeadItem[]) {
+  const sent = (item: LeadItem) => item.last_message != null
+  const count = (min: number, max: number) => items.filter((item) => sent(item) && item.days_left >= min && item.days_left <= max).length
+  return { total: items.filter(sent).length, bands: { '0-6': count(0, 6), '7-13': count(7, 13), '14-20': count(14, 20), '21-30': count(21, 30) } as Bands }
+}
+
 function home(): HomeData {
   const items = CONVERSATIONS.map((entry) => entry.item)
   const handoffs = CONVERSATIONS.filter((entry) => entry.detail.conversation.outcome === 'handoff').length
@@ -397,7 +403,7 @@ function respond(path: string, method: string, query: Record<string, unknown>, b
       && (!query.status || lead.status === query.status)
       && lead.days_left >= min && lead.days_left <= max
       && matches(`${lead.plate} ${lead.phone}`, query.search))
-    return { total: shown.length, bands: bands(shown), ...page(shown, query.cursor, query.limit) }
+    return { total: shown.length, bands: bands(shown), messaged: messaged(shown), ...page(shown, query.cursor, query.limit) }
   }
   if (path === 'performance') return performance((query.range as Range) || 'all')
   if (path === 'controls' && method === 'GET') return controls()
