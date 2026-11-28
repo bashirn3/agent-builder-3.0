@@ -91,24 +91,21 @@ function Report({ data, timing }: { data: Performance; timing: Timing | null }) 
   const off = timing ? reminderSwitchedOff(timing) : new Set<Step>()
   const peopleSent = f.people_messaged ?? f.sent
   const peopleReached = f.people_reached ?? f.delivered
-  const funnel: Array<[string, number, string?]> = [
-    [t.prod.funnel.sent, peopleSent, p.messagesNote(fmtNum(f.sent))],
-    [t.prod.funnel.reached, peopleReached],
-    [t.prod.funnel.replied, f.replied],
-    [t.prod.funnel.bookedInChat, f.booked_in_chat],
-    [t.prod.funnel.leftList, f.left_list],
-    [t.prod.funnel.stops, f.stops ?? 0],
-    [t.prod.funnel.notOnWhatsapp, f.not_on_whatsapp ?? 0, p.notOnWhatsappHint],
+  const funnel = [
+    { key: 'sent', label: t.prod.funnel.sent, value: p.messagesNote(fmtNum(f.sent)), share: 1 },
+    { key: 'reached', label: t.prod.funnel.reached, value: `${fmtNum(peopleReached)}/${fmtNum(peopleSent)}`, share: peopleReached / Math.max(1, peopleSent) },
+    { key: 'replied', label: t.prod.funnel.replied, value: fmtNum(f.replied), share: f.replied / Math.max(1, peopleSent) },
+    { key: 'booked', label: t.prod.funnel.bookedInChat, value: fmtNum(f.booked_in_chat), share: f.booked_in_chat / Math.max(1, peopleSent) },
+    { key: 'left', label: t.prod.funnel.leftList, value: fmtNum(f.left_list), share: f.left_list / Math.max(1, peopleSent) },
   ]
   const showUplift = f.uplift != null && f.uplift >= UPLIFT_SHOWN_ABOVE
-  const top = Math.max(1, peopleSent)
   const bestRate = Math.max(0.0001, ...data.by_station.map((row) => row.rate ?? 0))
   return (
     <>
       <div className={showUplift ? 'k1-stat-cards' : 'k1-stat-cards k1-stat-cards--three'}>
         <StatCard icon={<Check size={14} />} label={t.prod.funnel.reached} value={fmtNum(peopleReached)} />
         <StatCard icon={<MessagesSquare size={14} />} label={t.prod.funnel.replied} value={fmtNum(f.replied)} />
-        <StatCard icon={<CalendarDays size={14} />} label={p.rate} value={fmtRate(f.rate)} hint={p.rateHint(fmtNum(f.converted), fmtNum(peopleReached))} />
+        <StatCard icon={<CalendarDays size={14} />} label={p.rate} value={fmtRate(f.rate)} />
         {showUplift && <StatCard icon={<Optimise size={14} />} label={p.uplift} value={fmtUplift(f.uplift)} hint={p.upliftHint(fmtNum(f.holdout_converted), fmtNum(f.holdout))} />}
       </div>
 
@@ -118,7 +115,7 @@ function Report({ data, timing }: { data: Performance; timing: Timing | null }) 
         <Card title={p.funnel}>
           <RankTable
             head={[p.stage, p.customers]}
-            rows={funnel.map(([label, value, detail]) => ({ key: label, label, detail, value: fmtNum(value), share: value / top }))}
+            rows={funnel}
           />
         </Card>
         <Card title={p.byStation}>

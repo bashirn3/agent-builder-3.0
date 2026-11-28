@@ -42,7 +42,7 @@ export function HomePage() {
               series={[
                 ...(hasDelivered ? [
                   { key: 'delivered', label: t.prod.funnel.delivered, color: '#93c5fd', values: points.map((point) => point.delivered ?? 0) },
-                  { key: 'reminded', label: p.reminded, color: '#d97706', values: points.map((point) => point.reminded) },
+                  { key: 'reminded', label: p.reminded, color: '#3b82f6', values: points.map((point) => point.reminded) },
                 ] : []),
                 { key: 'booked', label: t.prod.funnel.booked, color: '#1d4ed8', values: points.map((point) => point.booked) },
               ]}
