@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSession } from '../../auth/session'
 import { isSample, prodApi, type Bands, type LeadStatus } from '../../data/prodApi'
 import { useCopy } from '../../i18n'
 import { go, hashQuery, href } from '../../routes'
@@ -11,11 +12,14 @@ import { DeliveryTag, EmptyState, ErrorState, fmtDay, fmtNum, PILOT_STATIONS, Pr
 
 const STATUSES: LeadStatus[] = ['waiting', 'in_sequence', 'replied', 'booked', 'left_list', 'stopped', 'failed', 'holdout', 'closed']
 const BANDS: Array<keyof Bands> = ['0-6', '7-13', '14-20', '21-30']
+const COVERAGE_VIEWERS = ['arslan@tryrapidscreen.com', 'bashir@tryrapidscreen.com']
 const PAGE = 50
 
 export function LiveLeadsPage({ compact }: { compact: boolean }) {
   const t = useCopy()
   const p = t.prod.leads
+  const session = useSession()
+  const showCoverage = COVERAGE_VIEWERS.includes((session.user?.email ?? '').trim().toLowerCase())
   const [station, setStation] = useState('all')
   const [status, setStatus] = useState<string>(() => {
     const value = hashQuery().get('status')
@@ -41,7 +45,7 @@ export function LiveLeadsPage({ compact }: { compact: boolean }) {
   const reset = () => setLimit(PAGE)
   const filtered = station !== 'all' || status !== 'all' || Boolean(search) || span.min > 0 || span.max < 30
   const items = data?.items ?? []
-  const sentHint = (sent: number | undefined, total: number) => sent == null || total <= 0 ? undefined : p.sentOf(fmtNum(sent), Math.round((sent / total) * 100))
+  const sentHint = (sent: number | undefined, total: number) => !showCoverage || sent == null || total <= 0 ? undefined : p.sentOf(fmtNum(sent), Math.round((sent / total) * 100))
   const columns = [p.columns.station, p.columns.plate, p.columns.deadline, p.columns.daysLeft, p.columns.language, p.columns.status, p.columns.next, p.columns.last]
   const open = (conversationId: string | null) => { if (conversationId) go({ page: 'liveChats', id: conversationId }) }
 
