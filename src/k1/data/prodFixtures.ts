@@ -246,7 +246,7 @@ function home(): HomeData {
   const items = CONVERSATIONS.map((entry) => entry.item)
   const handoffs = CONVERSATIONS.filter((entry) => entry.detail.conversation.outcome === 'handoff').length
   const failed = LEADS.filter((lead) => lead.status === 'failed').length
-  const weeks = Array.from({ length: 8 }, (_, index) => ({ week_start: weekStart(now - (7 - index) * 7 * DAY), booked: 0, delivered: index < 2 ? 0 : int(150, 230) }))
+  const weeks = Array.from({ length: 8 }, (_, index) => ({ week_start: weekStart(now - (7 - index) * 7 * DAY), booked: 0, delivered: index < 2 ? 0 : int(150, 230), reminded: index < 2 ? 0 : int(20, 60) }))
   for (const week of weeks) week.booked = Math.round(week.delivered * (0.1 + random() * 0.06))
   weeks[7].booked = items.filter((item) => item.status === 'booked').length
   weeks[7].delivered = 207
@@ -277,6 +277,7 @@ function home(): HomeData {
       bookings_per_day: Array.from({ length: 7 }, (_, index) => ({
         day: isoDay(now - (6 - index) * DAY),
         delivered: int(20, 48),
+        reminded: int(4, 18),
         booked: int(0, 4),
       })),
     },

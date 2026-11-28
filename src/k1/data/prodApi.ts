@@ -42,8 +42,8 @@ export type HomeData = {
     booked: number
     booked_customers?: number
     booked_in_chat?: number
-    bookings_per_week: Array<{ week_start: string; booked: number; delivered?: number }>
-    bookings_per_day?: Array<{ day: string; booked: number; delivered?: number }>
+    bookings_per_week: Array<{ week_start: string; booked: number; delivered?: number; reminded?: number }>
+    bookings_per_day?: Array<{ day: string; booked: number; delivered?: number; reminded?: number }>
   }
   value: { delivered_contacts: number; converted: number; rate: number | null }
   leads_left: { in_window: number; window: { min_days: number; max_days: number } }

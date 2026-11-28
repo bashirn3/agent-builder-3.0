@@ -14,8 +14,8 @@ export function HomePage() {
   const days = (week?.bookings_per_day ?? []).filter((day) => day.day.slice(0, 10) <= today).slice(-7)
   const byDay = days.length > 0
   const points = byDay
-    ? days.map((day) => ({ key: day.day, booked: day.booked, delivered: day.delivered }))
-    : (week?.bookings_per_week.slice(-8) ?? []).map((item) => ({ key: item.week_start, booked: item.booked, delivered: item.delivered }))
+    ? days.map((day) => ({ key: day.day, booked: day.booked, delivered: day.delivered, reminded: day.reminded ?? 0 }))
+    : (week?.bookings_per_week.slice(-8) ?? []).map((item) => ({ key: item.week_start, booked: item.booked, delivered: item.delivered, reminded: item.reminded ?? 0 }))
   const hasDelivered = points.some((point) => point.delivered !== undefined)
 
   return (
@@ -40,7 +40,10 @@ export function HomePage() {
               scale="log"
               x={points.map((point) => ({ key: point.key, label: fmtDay(point.key) }))}
               series={[
-                ...(hasDelivered ? [{ key: 'delivered', label: t.prod.funnel.delivered, color: '#93c5fd', values: points.map((point) => point.delivered ?? 0) }] : []),
+                ...(hasDelivered ? [
+                  { key: 'delivered', label: t.prod.funnel.delivered, color: '#93c5fd', values: points.map((point) => point.delivered ?? 0) },
+                  { key: 'reminded', label: p.reminded, color: '#d97706', values: points.map((point) => point.reminded) },
+                ] : []),
                 { key: 'booked', label: t.prod.funnel.booked, color: '#1d4ed8', values: points.map((point) => point.booked) },
               ]}
               footer={hasDelivered ? (index) => {
