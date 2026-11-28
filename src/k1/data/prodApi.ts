@@ -38,6 +38,7 @@ export type HomeData = {
     to: string
     sent: number
     delivered: number
+    reached?: number
     replied: number
     booked: number
     booked_customers?: number

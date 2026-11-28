@@ -1,7 +1,7 @@
 import { isSample, prodApi } from '../../data/prodApi'
 import { useCopy } from '../../i18n'
 import { href } from '../../routes'
-import { CalendarDays, Check, MessageCircle, MessagesSquare } from '../../ui/icons'
+import { CalendarDays, Check, MessageCircle, MessagesSquare, Users } from '../../ui/icons'
 import { AreaChart, StatCard } from './charts'
 import { Card, CardsSkeleton, DatePill, ErrorState, fmtDay, fmtNum, fmtRate, ProdHead, useProdData } from './shared'
 
@@ -25,8 +25,9 @@ export function HomePage() {
       </ProdHead>
       {loading ? <CardsSkeleton /> : error && !data ? <ErrorState error={error} onRetry={reload} /> : data && (
         <>
-          <div className="k1-stat-cards">
+          <div className="k1-stat-cards k1-stat-cards--five">
             <StatCard icon={<Check size={14} />} label={t.prod.funnel.delivered} value={fmtNum(data.this_week.delivered)} />
+            <StatCard icon={<Users size={14} />} label={t.prod.funnel.reached} value={fmtNum(data.this_week.reached ?? 0)} />
             <StatCard icon={<MessagesSquare size={14} />} label={t.prod.funnel.replied} value={fmtNum(data.this_week.replied)} />
             <StatCard icon={<CalendarDays size={14} />} label={t.prod.funnel.booked} value={fmtNum(data.this_week.booked_customers ?? data.this_week.booked)} />
             <StatCard icon={<MessageCircle size={14} />} label={t.prod.funnel.bookedThroughChat} value={fmtNum(data.this_week.booked_in_chat ?? data.this_week.booked)} />

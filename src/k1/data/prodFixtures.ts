@@ -269,6 +269,7 @@ function home(): HomeData {
       to: isoDay(new Date(weekStart(now)).getTime() + 6 * DAY),
       sent: 214,
       delivered: 207,
+      reached: 168,
       replied: 61,
       booked: weeks[7].booked,
       booked_in_chat: weeks[7].booked,
