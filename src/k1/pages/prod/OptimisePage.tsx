@@ -104,7 +104,6 @@ function Report({ data, timing }: { data: Performance; timing: Timing | null }) 
   const peopleSent = f.people_messaged ?? f.sent
   const peopleReached = f.people_reached ?? f.delivered
   const funnel = [
-    { key: 'sent', label: t.prod.funnel.sent, value: p.messagesNote(fmtNum(f.sent)), share: 1 },
     { key: 'reached', label: t.prod.funnel.reached, value: `${fmtNum(peopleReached)}/${fmtNum(peopleSent)}`, share: peopleReached / Math.max(1, peopleSent) },
     { key: 'replied', label: t.prod.funnel.replied, value: fmtNum(f.replied), share: f.replied / Math.max(1, peopleSent) },
     { key: 'booked', label: t.prod.funnel.bookedInChat, value: fmtNum(f.booked_in_chat), share: f.booked_in_chat / Math.max(1, peopleSent) },
