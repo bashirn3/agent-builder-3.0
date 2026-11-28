@@ -78,14 +78,14 @@ function Report({ data, timing }: { data: Performance; timing: Timing | null }) 
   const p = t.prod.optimise
   const f = data.funnel
   const off = timing ? reminderSwitchedOff(timing) : new Set<Step>()
+  const notDelivered = Math.max(0, f.sent - f.delivered)
   const funnel: Array<[string, number, string?]> = [
     [t.prod.funnel.sent, f.sent],
-    [t.prod.funnel.delivered, f.delivered],
+    [t.prod.funnel.delivered, f.delivered, notDelivered ? p.notDelivered(fmtNum(notDelivered)) : undefined],
     [t.prod.funnel.replied, f.replied],
     [t.prod.funnel.bookedInChat, f.booked_in_chat],
     [t.prod.funnel.leftList, f.left_list],
     [t.prod.funnel.stops, f.stops ?? 0],
-    [t.prod.funnel.notOnWhatsapp, f.not_on_whatsapp ?? 0, p.notOnWhatsappHint],
   ]
   const showUplift = f.uplift != null && f.uplift >= UPLIFT_SHOWN_ABOVE
   const top = Math.max(1, f.sent)
