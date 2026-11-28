@@ -8,7 +8,7 @@ import { Card, CardsSkeleton, EmptyState, ErrorState, fmtDay, fmtNum, fmtRate, f
 const RANGES: Range[] = ['week', 'month', 'all']
 const MIN_SENDS = 10
 const UPLIFT_SHOWN_ABOVE = 0.05
-const MATRIX_COLUMNS = ['eligible', 'delivered', 'replied', 'booked_in_chat', 'left_list', 'converted', 'holdout', 'holdout_converted', 'stops', 'handoffs'] as const
+const MATRIX_COLUMNS = ['eligible', 'delivered', 'replied', 'booked_in_chat', 'left_list', 'converted', 'stops', 'handoffs'] as const
 
 type Notify = (toast: { title: string; body: string; tone?: 'success' | 'error' }) => void
 
@@ -17,7 +17,7 @@ const FIELD_GUIDE = [
   'Customers whose vehicle inspection deadline is near get a WhatsApp first message and up to 3 reminders, and can book in the chat.',
   'Times and weekdays are Europe/Helsinki. weekday 1 = Monday. week_start is the Monday of the week.',
   'funnel.left_list = customers who dropped off K1\'s daily list (booked or inspected elsewhere); funnel.stops = customers who asked us to stop messaging them in the period.',
-  'Rates are fractions from 0 to 1. funnel.rate and by_station.rate = converted / delivered, where converted means booked.',
+  'Rates are fractions from 0 to 1. funnel.sent and funnel.delivered count messages. funnel.people_messaged and funnel.people_reached count customers. funnel.rate = converted / people_reached, where converted means booked.',
   'holdout = customers deliberately not messaged (10%); holdout_converted = how many of them booked anyway. uplift = rate minus the hold-out booking rate.',
   'send_hours gives reply_rate and booking_rate for messages sent in that weekday and hour. It lists every cell, including those with few sends; the page only shows cells with 10 or more sends.',
   'by_message.step: opener is the first message. reminder_2 is the day 7 reminder. reminder_1 is the day 14 reminder and reminder_3 is the past due reminder; both are left out of the table while switched off.',
@@ -89,24 +89,26 @@ function Report({ data, timing }: { data: Performance; timing: Timing | null }) 
   const p = t.prod.optimise
   const f = data.funnel
   const off = timing ? reminderSwitchedOff(timing) : new Set<Step>()
-  const notDelivered = Math.max(0, f.sent - f.delivered)
+  const peopleSent = f.people_messaged ?? f.sent
+  const peopleReached = f.people_reached ?? f.delivered
   const funnel: Array<[string, number, string?]> = [
-    [t.prod.funnel.sent, f.sent],
-    [t.prod.funnel.delivered, f.delivered, notDelivered ? p.notDelivered(fmtNum(notDelivered)) : undefined],
+    [t.prod.funnel.sent, peopleSent, p.messagesNote(fmtNum(f.sent))],
+    [t.prod.funnel.reached, peopleReached],
     [t.prod.funnel.replied, f.replied],
     [t.prod.funnel.bookedInChat, f.booked_in_chat],
     [t.prod.funnel.leftList, f.left_list],
     [t.prod.funnel.stops, f.stops ?? 0],
+    [t.prod.funnel.notOnWhatsapp, f.not_on_whatsapp ?? 0, p.notOnWhatsappHint],
   ]
   const showUplift = f.uplift != null && f.uplift >= UPLIFT_SHOWN_ABOVE
-  const top = Math.max(1, f.sent)
+  const top = Math.max(1, peopleSent)
   const bestRate = Math.max(0.0001, ...data.by_station.map((row) => row.rate ?? 0))
   return (
     <>
       <div className={showUplift ? 'k1-stat-cards' : 'k1-stat-cards k1-stat-cards--three'}>
-        <StatCard icon={<Check size={14} />} label={t.prod.funnel.delivered} value={fmtNum(f.delivered)} />
+        <StatCard icon={<Check size={14} />} label={t.prod.funnel.reached} value={fmtNum(peopleReached)} />
         <StatCard icon={<MessagesSquare size={14} />} label={t.prod.funnel.replied} value={fmtNum(f.replied)} />
-        <StatCard icon={<CalendarDays size={14} />} label={p.rate} value={fmtRate(f.rate)} hint={p.rateHint(fmtNum(f.converted), fmtNum(f.delivered))} />
+        <StatCard icon={<CalendarDays size={14} />} label={p.rate} value={fmtRate(f.rate)} hint={p.rateHint(fmtNum(f.converted), fmtNum(peopleReached))} />
         {showUplift && <StatCard icon={<Optimise size={14} />} label={p.uplift} value={fmtUplift(f.uplift)} hint={p.upliftHint(fmtNum(f.holdout_converted), fmtNum(f.holdout))} />}
       </div>
 

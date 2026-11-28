@@ -311,11 +311,13 @@ function performance(range: Range): Performance {
   const converted = sum('converted')
   const holdout = sum('holdout')
   const holdoutConverted = sum('holdout_converted')
+  const peopleReached = Math.round(delivered * 0.83)
   return {
     range,
     funnel: {
-      sent: sum('sent'), delivered, read: sum('read'), replied: sum('replied'), booked_in_chat: sum('booked_in_chat'), left_list: sum('left_list'), stops: sum('stops'), not_on_whatsapp: 12, whatsapp: reachOf(LEADS), converted,
-      rate: delivered ? converted / delivered : null, holdout, holdout_converted: holdoutConverted,
+      sent: sum('sent'), delivered, read: sum('read'), replied: sum('replied'), booked_in_chat: sum('booked_in_chat'), left_list: sum('left_list'), stops: sum('stops'), not_on_whatsapp: 12, whatsapp: reachOf(LEADS),
+      people_messaged: Math.round(sum('sent') * 0.84), people_reached: peopleReached, converted,
+      rate: peopleReached ? converted / peopleReached : null, holdout, holdout_converted: holdoutConverted,
       uplift: holdout >= 20 && delivered ? converted / delivered - holdoutConverted / holdout : null,
     },
     bookings_per_week: weeks.map((week) => {
