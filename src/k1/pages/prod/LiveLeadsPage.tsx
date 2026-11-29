@@ -8,18 +8,17 @@ import { DayRange } from '../../ui/DayRange'
 import { CalendarDays, Search, Users } from '../../ui/icons'
 import { StatCard } from './charts'
 import { CardListSkeleton, TableSkeleton } from '../../ui/skeletons'
-import { DeliveryTag, EmptyState, ErrorState, fmtDay, fmtNum, PILOT_STATIONS, ProdHead, StatusTag, stepLabel, useDebounced, useProdData } from './shared'
+import { canSeeCoverage, DeliveryTag, EmptyState, ErrorState, fmtDay, fmtNum, PILOT_STATIONS, ProdHead, StatusTag, stepLabel, useDebounced, useProdData } from './shared'
 
 const STATUSES: LeadStatus[] = ['waiting', 'in_sequence', 'replied', 'booked', 'left_list', 'stopped', 'failed', 'holdout', 'closed']
 const BANDS: Array<keyof Bands> = ['0-6', '7-13', '14-20', '21-30']
-const COVERAGE_VIEWERS = ['arslan@tryrapidscreen.com', 'bashir@tryrapidscreen.com']
 const PAGE = 50
 
 export function LiveLeadsPage({ compact }: { compact: boolean }) {
   const t = useCopy()
   const p = t.prod.leads
   const session = useSession()
-  const showCoverage = COVERAGE_VIEWERS.includes((session.user?.email ?? '').trim().toLowerCase())
+  const showCoverage = canSeeCoverage(session.user?.email)
   const [station, setStation] = useState('all')
   const [status, setStatus] = useState<string>(() => {
     const value = hashQuery().get('status')

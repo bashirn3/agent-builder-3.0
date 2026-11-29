@@ -13,6 +13,10 @@ export const ZONE = 'Europe/Helsinki'
 
 export const PILOT_STATIONS = ['Mikkeli Pitkäjärvi', 'Salo Meriniitty', 'Rauma Papinhaka', 'Kemi Karjalahti']
 
+// Lead sent-share and the left-list timing tag. Anyone else sees neither.
+const COVERAGE_VIEWERS = ['arslan@tryrapidscreen.com', 'bashir@tryrapidscreen.com']
+export const canSeeCoverage = (email: string | null | undefined) => COVERAGE_VIEWERS.includes((email ?? '').trim().toLowerCase())
+
 const visible = () => typeof document === 'undefined' || document.visibilityState === 'visible'
 
 function asProdError(failure: unknown) {
