@@ -72,6 +72,7 @@ export type ConversationDetail = {
   customer: { name: string; phone: string; plate: string; station: string; language: string; deadline: string }
   reminders: Array<{ step: Step; sent_at: string; delivery: Delivery }>
   messages: Array<{ from: 'bot' | 'customer'; text: string; at: string; kind?: 'reminder' | string; step?: Step; buttons?: string[] }>
+  left?: { at: string | null; later: { hours?: number; days?: number } | null } | null
   bookings: Array<{ booking_number: string; station: string; time: string; price_eur: number; green: boolean; status: string }>
 }
 

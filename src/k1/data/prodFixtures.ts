@@ -122,6 +122,10 @@ function conversation(index: number, plan: Plan): StoredConversation {
     )
     outcome = 'stopped'
     reason = 'asked to stop'
+  } else if (status === 'left_list') {
+    const second = start + 5 * 3_600_000
+    messages.push({ from: 'bot', text: `Hei! Täällä K1 Katsastus ${who.station} taas. Ethän unohda, että autosi ${who.plate} katsastusaika lähestyy.`, at: at(second), kind: 'reminder', step: 'reminder_2' })
+    reminders.push({ step: 'reminder_2', sent_at: at(second), delivery: 'delivered' })
   } else if (status === 'no_answer') {
     const second = start + 7 * DAY
     if (second < now) {
@@ -144,11 +148,12 @@ function conversation(index: number, plan: Plan): StoredConversation {
       conversation: { id, status, outcome, reason, bot_build: 'prod1' },
       customer: { name: who.name, phone: full(who.digits), plate: who.plate, station: who.station, language: who.language, deadline: isoDay(who.deadline) },
       reminders, messages, bookings,
+      left: status === 'left_list' ? { at: at(start + 30 * 3_600_000), later: { hours: 30 } } : null,
     },
   }
 }
 
-const STATUS_PLAN: Plan[] = ['booked', 'no_answer', 'open', 'booked', 'handoff', 'no_answer', 'booked', 'stopped', 'no_answer', 'open', 'booked', 'no_answer', 'handoff', 'booked', 'no_answer', 'booked', 'stopped', 'no_answer', 'open', 'booked', 'no_answer', 'booked', 'no_answer', 'booked', 'open', 'no_answer']
+const STATUS_PLAN: Plan[] = ['booked', 'left_list', 'open', 'booked', 'handoff', 'no_answer', 'booked', 'stopped', 'no_answer', 'open', 'booked', 'no_answer', 'handoff', 'booked', 'no_answer', 'booked', 'stopped', 'no_answer', 'open', 'booked', 'no_answer', 'booked', 'no_answer', 'booked', 'open', 'no_answer']
 const CONVERSATIONS = STATUS_PLAN.map((status, index) => conversation(index, status))
   .sort((a, b) => b.item.last_message_at.localeCompare(a.item.last_message_at))
 

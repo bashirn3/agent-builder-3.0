@@ -186,6 +186,7 @@ function Chat({ detail }: { detail: ConversationDetail }) {
           </div>
         )
       })}
+      {detail.left && <p className="k1-prod-thread__left"><span className="k1-vtag">{p.leftLater(detail.left.later)}</span></p>}
     </div>
   )
 }
