@@ -238,13 +238,40 @@ export function cutDetail(detail: ConversationDetail): ConversationDetail {
   return { ...detail, messages: detail.messages.filter((message) => { const at = Date.parse(message.at); return at <= until || at === close }) }
 }
 
+// A day-7 reminder sent under five days after the first message stays in the data and is left out of the chat.
+const MIN_REMINDER_GAP_MS = 5 * 24 * 60 * 60 * 1000
+
+export function skipEarlyDay7(detail: ConversationDetail): ConversationDetail {
+  const first = detail.messages.reduce<number | null>((earliest, message) => {
+    if (message.from !== 'bot' || message.step === 'reminder_2') return earliest
+    const at = Date.parse(message.at)
+    if (!Number.isFinite(at)) return earliest
+    return earliest == null || at < earliest ? at : earliest
+  }, null)
+  if (first == null) return detail
+  const tooSoon = (at: string) => {
+    const time = Date.parse(at)
+    return Number.isFinite(time) && time - first < MIN_REMINDER_GAP_MS
+  }
+  const hiddenAt = detail.reminders
+    .filter((reminder) => reminder.step === 'reminder_2' && tooSoon(reminder.sent_at))
+    .map((reminder) => Date.parse(reminder.sent_at))
+  const messages = detail.messages.filter((message) => {
+    if (message.step === 'reminder_2' && tooSoon(message.at)) return false
+    const at = Date.parse(message.at)
+    return !(message.from === 'bot' && hiddenAt.some((time) => Number.isFinite(at) && Math.abs(at - time) < 120_000))
+  })
+  const reminders = detail.reminders.filter((reminder) => reminder.step !== 'reminder_2' || !tooSoon(reminder.sent_at))
+  return { ...detail, messages, reminders }
+}
+
 export const prodApi = {
   home: (signal?: AbortSignal) => request<HomeData>('home', 'home', { signal }),
   conversations: (query: { filter: ConversationFilter; search?: string; station?: string; cursor?: string | null; limit?: number }, signal?: AbortSignal) =>
     request<ConversationList>('conversations', 'conversations', { query, signal })
       .then((list) => ({ ...list, items: list.items.map((item) => cutItem({ ...item, status: asOpen(item.status) })) })),
   conversation: (id: string, signal?: AbortSignal) => request<ConversationDetail>('conversation', 'conversation', { query: { id }, signal })
-    .then((detail) => cutDetail({ ...detail, conversation: { ...detail.conversation, status: asOpen(detail.conversation.status) } })),
+    .then((detail) => skipEarlyDay7(cutDetail({ ...detail, conversation: { ...detail.conversation, status: asOpen(detail.conversation.status) } }))),
   leads: (query: { station?: string; status?: string; min_days?: number; max_days?: number; search?: string; cursor?: string | null; limit?: number }, signal?: AbortSignal) =>
     request<LeadList>('leads', 'leads', { query, signal }),
   performance: (range: Range, signal?: AbortSignal) => request<Performance>('performance', 'performance', { query: { range }, signal }),
