@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { isSample, prodApi, type ConversationDetail, type ConversationFilter } from '../../data/prodApi'
+import { useSession } from '../../auth/session'
 import { useCopy } from '../../i18n'
 import { go, hashQuery, href } from '../../routes'
 import { Menu, Spinner } from '../../ui/controls'
@@ -8,7 +9,7 @@ import { ThreadSkeleton } from '../../ui/skeletons'
 import { DetailPane, Facts, ListSkeleton, MobileSwap, relativeTime, SampleBadge } from '../SplitView'
 import { outreachReply, stagingParts, whatsappRuns } from '../../data/stagingView'
 import { WaGlyph } from '../../ui/WaGlyph'
-import { DeliveryTag, EmptyState, PreviewNote, ErrorState, fmtClock, fmtDay, fmtNum, fmtTime, RefreshButton, StatusTag, stepLabel, useDebounced, useProdData } from './shared'
+import { canSeeCoverage, DeliveryTag, EmptyState, PreviewNote, ErrorState, fmtClock, fmtDay, fmtNum, fmtTime, RefreshButton, StatusTag, stepLabel, useDebounced, useProdData } from './shared'
 
 const FILTERS: ConversationFilter[] = ['all', 'open', 'no_answer', 'booked', 'left_list', 'left_quiet', 'stopped']
 const PAGE = 50
@@ -26,6 +27,8 @@ export function ConversationsPage({ id, compact, notify }: {
 }) {
   const t = useCopy()
   const p = t.prod.conversations
+  const session = useSession()
+  const showLeft = canSeeCoverage(session.user?.email)
   const [filter, setFilter] = useState<ConversationFilter>(readFilter)
   const [query, setQuery] = useState('')
   const search = useDebounced(query.trim())
@@ -137,7 +140,7 @@ export function ConversationsPage({ id, compact, notify }: {
         },
       }]}
     >
-      {tab === 'chat' ? <Chat detail={shown} /> : <Details detail={shown} />}
+      {tab === 'chat' ? <Chat detail={shown} showLeft={showLeft} /> : <Details detail={shown} />}
     </DetailPane>
   )
 
@@ -146,7 +149,7 @@ export function ConversationsPage({ id, compact, notify }: {
     : <div className="k1-split">{listPane}{detailPane}</div>
 }
 
-function Chat({ detail }: { detail: ConversationDetail }) {
+function Chat({ detail, showLeft }: { detail: ConversationDetail; showLeft: boolean }) {
   const t = useCopy()
   const p = t.prod.conversations
   return (
@@ -186,6 +189,7 @@ function Chat({ detail }: { detail: ConversationDetail }) {
           </div>
         )
       })}
+      {showLeft && detail.left && <p className="k1-prod-thread__left"><span className="k1-vtag">{p.leftLater(detail.left.later)}</span></p>}
     </div>
   )
 }
