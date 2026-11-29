@@ -690,7 +690,7 @@ export const en = {
     },
     delivery: { queued: 'Queued', sent: 'Sent', delivered: 'Delivered', read: 'Read', failed: 'Failed', cancelled: 'Cancelled' },
     steps: { opener: 'First message', reminder_1: 'Day 14 reminder', reminder_2: 'Day 7 reminder', reminder_3: 'Past due reminder' },
-    funnel: { sent: 'Sent', delivered: 'Delivered', reached: 'Reached', read: 'Read', notOnWhatsapp: 'Not on WhatsApp', replied: 'Replied', booked: 'Booked', bookedInChat: 'Booked in chat', bookedThroughChat: 'Booked through chat', leftList: 'Left list', stops: 'Stops' },
+    funnel: { sent: 'Sent', delivered: 'Delivered', reached: 'Reached', reachedOnWhatsapp: 'Reached on WhatsApp', reachedValue: (reached: string, sent: string, pct: number) => `${reached}/${sent} (${pct}%)`, read: 'Read', notOnWhatsapp: 'Not on WhatsApp', replied: 'Replied', booked: 'Booked', bookedInChat: 'Booked in chat', bookedThroughChat: 'Booked through chat', leftList: 'Left list', stops: 'Stops' },
     reasonNames: {
       'not their vehicle': 'Not their vehicle',
       'sold the vehicle': 'Sold the vehicle',
@@ -1631,7 +1631,7 @@ export const fi: Copy = {
     },
     delivery: { queued: 'Jonossa', sent: 'Lähetetty', delivered: 'Toimitettu', read: 'Luettu', failed: 'Epäonnistui', cancelled: 'Peruttu' },
     steps: { opener: 'Ensimmäinen viesti', reminder_1: '14. päivän muistutus', reminder_2: '7. päivän muistutus', reminder_3: 'Erääntynyt muistutus' },
-    funnel: { sent: 'Lähetetty', delivered: 'Toimitettu', reached: 'Tavoitettu', read: 'Luettu', notOnWhatsapp: 'Ei WhatsAppissa', replied: 'Vastasi', booked: 'Varattu', bookedInChat: 'Varattu chatissa', bookedThroughChat: 'Varattu chatin kautta', leftList: 'Poistui listalta', stops: 'Lopetukset' },
+    funnel: { sent: 'Lähetetty', delivered: 'Toimitettu', reached: 'Tavoitettu', reachedOnWhatsapp: 'Tavoitettu WhatsAppissa', reachedValue: (reached: string, sent: string, pct: number) => `${reached}/${sent} (${pct} %)`, read: 'Luettu', notOnWhatsapp: 'Ei WhatsAppissa', replied: 'Vastasi', booked: 'Varattu', bookedInChat: 'Varattu chatissa', bookedThroughChat: 'Varattu chatin kautta', leftList: 'Poistui listalta', stops: 'Lopetukset' },
     reasonNames: {
       'not their vehicle': 'Ei ole hänen autonsa',
       'sold the vehicle': 'Myi auton',

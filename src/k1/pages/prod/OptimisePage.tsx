@@ -103,8 +103,9 @@ function Report({ data, timing }: { data: Performance; timing: Timing | null }) 
   const off = timing ? reminderSwitchedOff(timing) : new Set<Step>()
   const peopleSent = f.people_messaged ?? f.sent
   const peopleReached = f.people_reached ?? f.delivered
+  const reachedPct = peopleSent > 0 ? Math.round((peopleReached / peopleSent) * 100) : 0
   const funnel = [
-    { key: 'reached', label: t.prod.funnel.reached, value: `${fmtNum(peopleReached)}/${fmtNum(peopleSent)}`, share: peopleReached / Math.max(1, peopleSent) },
+    { key: 'reached', label: t.prod.funnel.reachedOnWhatsapp, value: t.prod.funnel.reachedValue(fmtNum(peopleReached), fmtNum(peopleSent), reachedPct), share: peopleReached / Math.max(1, peopleSent) },
     { key: 'replied', label: t.prod.funnel.replied, value: fmtNum(f.replied), share: f.replied / Math.max(1, peopleSent) },
     { key: 'booked', label: t.prod.funnel.bookedInChat, value: fmtNum(f.booked_in_chat), share: f.booked_in_chat / Math.max(1, peopleSent) },
     { key: 'left', label: t.prod.funnel.leftList, value: fmtNum(f.left_list), share: f.left_list / Math.max(1, peopleSent) },
