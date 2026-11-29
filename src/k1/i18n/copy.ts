@@ -751,7 +751,13 @@ export const en = {
       linkCopied: 'Anyone on the K1 team can open this conversation.',
       reminderSent: 'Outreach message',
       noMessages: 'No messages in this conversation yet.',
-      leftLater: (later: { hours?: number; days?: number } | null) => later?.hours ? `Left list · ${later.hours} ${later.hours === 1 ? 'hour' : 'hours'} later` : later?.days ? `Left list · ${later.days} ${later.days === 1 ? 'day' : 'days'} later` : 'Left list',
+      leftLater: (later: { hours?: number; days?: number } | null) => {
+        const hours = later?.hours == null ? null : Math.max(1, Math.round(later.hours))
+        const days = later?.days ?? (hours != null && hours >= 24 ? Math.max(1, Math.floor((later?.hours ?? 0) / 24)) : 0)
+        if (hours != null && hours < 24 && later?.days == null) return `Left list · ${hours} ${hours === 1 ? 'hour' : 'hours'} later`
+        if (days) return `Left list · ${days} ${days === 1 ? 'day' : 'days'} later`
+        return 'Left list'
+      },
       customer: 'Customer',
       name: 'Name',
       phone: 'Phone',
@@ -1692,7 +1698,13 @@ export const fi: Copy = {
       linkCopied: 'Kuka tahansa K1-tiimistä voi avata tämän keskustelun.',
       reminderSent: 'Automaattinen viesti',
       noMessages: 'Tässä keskustelussa ei ole vielä viestejä.',
-      leftLater: (later: { hours?: number; days?: number } | null) => later?.hours ? `Poistui listalta · ${later.hours} ${later.hours === 1 ? 'tunti' : 'tuntia'} myöhemmin` : later?.days ? `Poistui listalta · ${later.days} ${later.days === 1 ? 'päivä' : 'päivää'} myöhemmin` : 'Poistui listalta',
+      leftLater: (later: { hours?: number; days?: number } | null) => {
+        const hours = later?.hours == null ? null : Math.max(1, Math.round(later.hours))
+        const days = later?.days ?? (hours != null && hours >= 24 ? Math.max(1, Math.floor((later?.hours ?? 0) / 24)) : 0)
+        if (hours != null && hours < 24 && later?.days == null) return `Poistui listalta · ${hours} ${hours === 1 ? 'tunti' : 'tuntia'} myöhemmin`
+        if (days) return `Poistui listalta · ${days} ${days === 1 ? 'päivä' : 'päivää'} myöhemmin`
+        return 'Poistui listalta'
+      },
       customer: 'Asiakas',
       name: 'Nimi',
       phone: 'Puhelin',
