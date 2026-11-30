@@ -717,6 +717,8 @@ export const en = {
     bookingStatus: { confirmed: 'Confirmed', cancelled: 'Cancelled', moved: 'Moved' },
     home: {
       thisWeek: 'This week',
+      range: 'Time range',
+      ranges: { week: 'This week', month: 'This month', all: 'All time' },
       bookingsPerWeek: 'Delivered messages, reminders and bookings per week, last 8 weeks',
       bookingsPerDay: 'Delivered messages, reminders and bookings per day',
       lastDays: 'Last 7 days',
@@ -1665,6 +1667,8 @@ export const fi: Copy = {
     bookingStatus: { confirmed: 'Vahvistettu', cancelled: 'Peruttu', moved: 'Siirretty' },
     home: {
       thisWeek: 'Tämä viikko',
+      range: 'Aikaväli',
+      ranges: { week: 'Tämä viikko', month: 'Tämä kuukausi', all: 'Koko ajalta' },
       bookingsPerWeek: 'Toimitetut viestit, muistutukset ja varaukset viikoittain, viimeiset 8 viikkoa',
       bookingsPerDay: 'Toimitetut viestit, muistutukset ja varaukset päivittäin',
       lastDays: 'Viimeiset 7 päivää',

@@ -255,11 +255,12 @@ function messaged(items: LeadItem[]) {
 
 function weekOf(query: Record<string, unknown>, weeks: HomeData['this_week']['bookings_per_week']): HomeData['this_week'] {
   const today = isoDay(now)
-  const fallbackFrom = weekStart(now)
-  const fallbackTo = isoDay(new Date(fallbackFrom).getTime() + 6 * DAY)
+  const fallbackFrom = isoDay(now - 6 * DAY)
+  const fallbackTo = today
   const day = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null
-  const askedFrom = day(query.from) ?? fallbackFrom
-  const askedTo = day(query.to) ?? fallbackTo
+  const presetFrom = query.range === 'month' ? `${today.slice(0, 8)}01` : query.range === 'all' ? isoDay(now - 45 * DAY) : query.range === 'week' ? fallbackFrom : null
+  const askedFrom = presetFrom ?? day(query.from) ?? fallbackFrom
+  const askedTo = presetFrom ? today : (day(query.to) ?? fallbackTo)
   let from = askedFrom
   let to = askedTo < from ? from : askedTo
   if (from > today) from = today
