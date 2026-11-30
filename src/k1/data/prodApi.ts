@@ -266,7 +266,7 @@ export function skipEarlyDay7(detail: ConversationDetail): ConversationDetail {
 }
 
 export const prodApi = {
-  home: (signal?: AbortSignal) => request<HomeData>('home', 'home', { signal }),
+  home: (query?: { range?: Range; from?: string; to?: string }, signal?: AbortSignal) => request<HomeData>('home', 'home', { query, signal }),
   conversations: (query: { filter: ConversationFilter; search?: string; station?: string; cursor?: string | null; limit?: number }, signal?: AbortSignal) =>
     request<ConversationList>('conversations', 'conversations', { query, signal })
       .then((list) => ({ ...list, items: list.items.map((item) => cutItem({ ...item, status: asOpen(item.status) })) })),
