@@ -718,8 +718,9 @@ export const en = {
     home: {
       thisWeek: 'This week',
       bookingsPerWeek: 'Delivered messages, reminders and bookings per week, last 8 weeks',
-      bookingsPerDay: 'Delivered messages, reminders and bookings per day, last 7 days',
+      bookingsPerDay: 'Delivered messages, reminders and bookings per day',
       lastDays: 'Last 7 days',
+      inRange: 'In this range',
       bookings: 'Delivered, reminded and booked',
       reminded: 'Reminded',
       weekRate: (rate: string) => `Booking rate ${rate}`,
@@ -1665,8 +1666,9 @@ export const fi: Copy = {
     home: {
       thisWeek: 'Tämä viikko',
       bookingsPerWeek: 'Toimitetut viestit, muistutukset ja varaukset viikoittain, viimeiset 8 viikkoa',
-      bookingsPerDay: 'Toimitetut viestit, muistutukset ja varaukset päivittäin, viimeiset 7 päivää',
+      bookingsPerDay: 'Toimitetut viestit, muistutukset ja varaukset päivittäin',
       lastDays: 'Viimeiset 7 päivää',
+      inRange: 'Tällä aikavälillä',
       bookings: 'Toimitetut, muistutetut ja varatut',
       reminded: 'Muistutettu',
       weekRate: (rate: string) => `Varausaste ${rate}`,

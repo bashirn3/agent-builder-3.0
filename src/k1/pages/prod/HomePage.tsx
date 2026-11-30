@@ -1,17 +1,37 @@
+import { useMemo, useState } from 'react'
 import { isSample, prodApi } from '../../data/prodApi'
 import { useCopy } from '../../i18n'
 import { href } from '../../routes'
+import { DateRangeField } from '../../ui/DateRange'
 import { CalendarDays, Check, MessageCircle, MessagesSquare, Users } from '../../ui/icons'
 import { AreaChart, StatCard } from './charts'
-import { Card, CardsSkeleton, DatePill, ErrorState, fmtDay, fmtNum, fmtRate, ProdHead, useProdData } from './shared'
+import { Card, CardsSkeleton, ErrorState, fmtDay, fmtNum, fmtRate, ProdHead, useProdData } from './shared'
+
+function helsinkiToday() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Helsinki', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+}
+
+function thisWeek(today: string) {
+  const [year, month, day] = today.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  const start = new Date(date)
+  start.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7))
+  const end = new Date(start)
+  end.setUTCDate(start.getUTCDate() + 6)
+  const iso = (value: Date) => value.toISOString().slice(0, 10)
+  return { from: iso(start), to: iso(end) }
+}
 
 export function HomePage() {
   const t = useCopy()
   const p = t.prod.home
-  const { data, error, loading, refreshing, reload } = useProdData((signal) => prodApi.home(signal), [], true)
+  const today = helsinkiToday()
+  const weekRange = useMemo(() => thisWeek(today), [today])
+  const [range, setRange] = useState<{ from: string | null; to: string | null }>(weekRange)
+  const query = range.from && range.to ? { from: range.from, to: range.to } : undefined
+  const { data, error, loading, refreshing, reload } = useProdData((signal) => prodApi.home(query, signal), [query?.from ?? '', query?.to ?? ''], true)
   const week = data?.this_week
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Helsinki', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
-  const days = (week?.bookings_per_day ?? []).filter((day) => day.day.slice(0, 10) <= today).slice(-7)
+  const days = (week?.bookings_per_day ?? []).filter((day) => day.day.slice(0, 10) <= today)
   const byDay = days.length > 0
   const points = byDay
     ? days.map((day) => ({ key: day.day, booked: day.booked, delivered: day.delivered, reminded: day.reminded ?? 0 }))
@@ -21,7 +41,17 @@ export function HomePage() {
   return (
     <div className="k1-page k1-prod">
       <ProdHead title={t.nav.homePage} description={t.prod.describe.home} sample={isSample('home')} onRefresh={reload} refreshing={refreshing}>
-        {data && <DatePill>{fmtDay(data.this_week.from)} – {fmtDay(data.this_week.to)}</DatePill>}
+        <DateRangeField
+          className="k1-prod-date"
+          leading={<CalendarDays size={16} />}
+          from={range.from}
+          to={range.to}
+          today={today}
+          maxDays={92}
+          format={fmtDay}
+          ariaLabel={t.common.selectDateRange}
+          onChange={setRange}
+        />
       </ProdHead>
       {loading ? <CardsSkeleton /> : error && !data ? <ErrorState error={error} onRetry={reload} /> : data && (
         <>
@@ -33,7 +63,7 @@ export function HomePage() {
             <StatCard icon={<MessageCircle size={14} />} label={t.prod.funnel.bookedThroughChat} value={fmtNum(data.this_week.booked_in_chat ?? data.this_week.booked)} />
           </div>
 
-          <Card title={p.bookings} aside={<span className="k1-hint">{byDay ? p.lastDays : p.lastWeeks}</span>}>
+          <Card title={p.bookings} aside={<span className="k1-hint">{byDay ? p.inRange : p.lastWeeks}</span>}>
             <AreaChart
               label={byDay ? p.bookingsPerDay : p.bookingsPerWeek}
               scale="log"

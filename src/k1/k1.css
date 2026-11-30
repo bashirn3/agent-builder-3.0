@@ -822,10 +822,12 @@ body { overscroll-behavior: none; }
   .k1-row-card { flex-wrap: wrap; }
   .k1-row-card__text { flex: 1 1 200px; }
   .k1-row-card > .k1-btn { flex: 1 1 100%; }
-  .k1-cal__months { grid-template-columns: 210px; }
+  .k1-cal__months { grid-template-columns: 280px; }
   .k1-cal__nav + .k1-cal__month { display: none; }
-  .k1-cal__nav { grid-template-columns: 26px 1fr 26px; }
+  .k1-cal__nav { grid-template-columns: 36px 1fr 36px; }
   .k1-cal__nav > span:first-of-type { display: none; }
+  .k1-cal__grid { grid-template-columns: repeat(7, 40px); }
+  .k1-cal__day, .k1-cal__grid span { width: 40px; height: 40px; }
   .k1-strength__rules { grid-template-columns: 1fr; }
   .k1-msg__meta button { width: 32px; height: 32px; }
 }
@@ -1190,6 +1192,8 @@ body { overscroll-behavior: none; }
 .k1-prod-head__end .k1-segmented button { height: 30px; padding: 0 12px; font-size: 13px; }
 .k1-prod-copy { height: 36px; padding: 0 12px; gap: 6px; font-size: 13px; }
 .k1-prod-date { display: inline-flex; align-items: center; gap: 10px; height: 36px; padding: 0 14px; border: 1px solid var(--k1-field-line); border-radius: var(--k1-r-md); background: var(--k1-surface); box-shadow: var(--k1-shadow-xs); font-size: 13px; font-weight: 500; color: var(--k1-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+button.k1-prod-date { font: inherit; text-align: left; cursor: pointer; }
+button.k1-prod-date:hover { background: var(--k1-hover); }
 .k1-prod-date svg { color: var(--k1-ink-2); }
 .k1-prod-state p { max-width: 380px; }
 .k1-prod-state .k1-btn { margin-top: 8px; }
@@ -1390,6 +1394,7 @@ body { overscroll-behavior: none; }
   .k1-prod-head__end { margin-left: 0; width: 100%; flex-wrap: wrap; justify-content: space-between; }
   .k1-prod-copy { order: 1; width: 100%; }
   .k1-prod-head__end:not(:has(.k1-segmented, .k1-prod-date)) { position: absolute; top: 20px; right: 16px; width: auto; }
+  .k1-prod-head__end .k1-prod-date { flex: 1; min-height: 44px; }
   .k1-stat-cards, .k1-stat-cards--five { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .k1-stat-card { padding: 12px 14px 14px; }
   .k1-prod-grid--two { grid-template-columns: 1fr; }

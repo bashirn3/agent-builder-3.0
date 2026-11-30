@@ -65,7 +65,7 @@ function Month({ year, month, from, to, hover, today, onPick, onHover, future, m
   )
 }
 
-export function DateRangeField({ id, from, to, onChange, today = isoDay(new Date()), leading, ariaLabel, future = false, maxDays }: {
+export function DateRangeField({ id, from, to, onChange, today = isoDay(new Date()), leading, ariaLabel, future = false, maxDays, format, className }: {
   id?: string
   future?: boolean
   maxDays?: number
@@ -75,13 +75,16 @@ export function DateRangeField({ id, from, to, onChange, today = isoDay(new Date
   to: string | null
   onChange: (range: { from: string | null; to: string | null }) => void
   today?: string
+  format?: (day: string) => string
+  className?: string
 }) {
   const t = useCopy()
   const [open, setOpen] = useState(false)
   const [preset, setPreset] = useState<Preset | null>(null)
   const [hover, setHover] = useState<string | null>(null)
   const anchor = useRef<HTMLButtonElement>(null)
-  const base = future ? addDays(fromIso(from ?? today), 31) : fromIso(to ?? today)
+  const shownEnd = !future && to && to <= today ? to : today
+  const base = future ? addDays(fromIso(from ?? today), 31) : fromIso(shownEnd)
   const [view, setView] = useState({ year: base.getFullYear(), month: base.getMonth() })
   const left = new Date(view.year, view.month - 1, 1)
   const right = new Date(view.year, view.month, 1)
@@ -89,14 +92,17 @@ export function DateRangeField({ id, from, to, onChange, today = isoDay(new Date
   const pick = (day: string) => {
     setPreset('custom')
     if (!from || (from && to)) onChange({ from: day, to: null })
-    else if (day < from) onChange({ from: day, to: from })
-    else onChange({ from, to: day })
+    else {
+      onChange(day < from ? { from: day, to: from } : { from, to: day })
+      setOpen(false)
+    }
   }
 
   const applyPreset = (value: Preset) => {
     setPreset(value)
     if (value === 'custom') return
     const days = Number(value)
+    setOpen(false)
     if (future) {
       const start = fromIso(today)
       onChange({ from: today, to: isoDay(addDays(start, days - 1)) })
@@ -126,10 +132,11 @@ export function DateRangeField({ id, from, to, onChange, today = isoDay(new Date
     buttons[index + delta]?.focus()
   }
 
-  const label = from ? `${from} – ${to ?? '…'}` : null
+  const shown = (day: string) => format ? format(day) : day
+  const label = from ? `${shown(from)} – ${to ? shown(to) : '…'}` : null
   return (
     <>
-      <button ref={anchor} id={id} type="button" className="k1-select" aria-haspopup="dialog" aria-expanded={open} aria-label={ariaLabel} onClick={() => setOpen((next) => !next)}>
+      <button ref={anchor} id={id} type="button" className={className ?? 'k1-select'} aria-haspopup="dialog" aria-expanded={open} aria-label={ariaLabel} onClick={() => setOpen((next) => !next)}>
         {leading}
         <span className={label ? 'k1-select__value' : 'k1-select__placeholder'}>{label ?? t.common.selectDateRange}</span>
       </button>

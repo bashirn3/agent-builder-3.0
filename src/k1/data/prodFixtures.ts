@@ -253,7 +253,44 @@ function messaged(items: LeadItem[]) {
   return { total: items.filter(sent).length, bands: { '0-6': count(0, 6), '7-13': count(7, 13), '14-20': count(14, 20), '21-30': count(21, 30) } as Bands }
 }
 
-function home(): HomeData {
+function weekOf(query: Record<string, unknown>, weeks: HomeData['this_week']['bookings_per_week']): HomeData['this_week'] {
+  const today = isoDay(now)
+  const fallbackFrom = weekStart(now)
+  const fallbackTo = isoDay(new Date(fallbackFrom).getTime() + 6 * DAY)
+  const day = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null
+  const askedFrom = day(query.from) ?? fallbackFrom
+  const askedTo = day(query.to) ?? fallbackTo
+  let from = askedFrom
+  let to = askedTo < from ? from : askedTo
+  if (from > today) from = today
+  if (to > today) to = today
+  const bookings_per_day: HomeData['this_week']['bookings_per_day'] = []
+  let cursor = Date.parse(`${from}T12:00:00Z`)
+  const stop = Date.parse(`${to}T12:00:00Z`)
+  while (Number.isFinite(cursor) && cursor <= stop && bookings_per_day.length < 93) {
+    const date = isoDay(cursor)
+    const n = Number(date.slice(8))
+    bookings_per_day.push({ day: date, delivered: 12 + (n % 17), reminded: n % 6, booked: n % 4 === 0 ? 1 : 0 })
+    cursor += DAY
+  }
+  const delivered = bookings_per_day.reduce((sum, item) => sum + (item.delivered ?? 0), 0)
+  const booked = bookings_per_day.reduce((sum, item) => sum + item.booked, 0)
+  return {
+    from: askedFrom,
+    to: askedTo < askedFrom ? askedFrom : askedTo,
+    sent: delivered + 4,
+    delivered,
+    reached: Math.max(0, delivered - bookings_per_day.length),
+    replied: Math.round(delivered * 0.18),
+    booked,
+    booked_in_chat: booked,
+    booked_customers: booked + Math.min(4, bookings_per_day.length),
+    bookings_per_week: weeks,
+    bookings_per_day,
+  }
+}
+
+function home(query: Record<string, unknown> = {}): HomeData {
   const items = CONVERSATIONS.map((entry) => entry.item)
   const handoffs = CONVERSATIONS.filter((entry) => entry.detail.conversation.outcome === 'handoff').length
   const failed = LEADS.filter((lead) => lead.status === 'failed').length
@@ -275,24 +312,7 @@ function home(): HomeData {
       ...(handoffs ? [{ kind: 'handoff', count: handoffs, title: `${handoffs} customers asked for a person`, link: 'conversations?filter=open' }] : []),
       ...(failed ? [{ kind: 'delivery_failed', count: failed, title: `${failed} messages failed to deliver`, link: 'leads?status=failed' }] : []),
     ],
-    this_week: {
-      from: weekStart(now),
-      to: isoDay(new Date(weekStart(now)).getTime() + 6 * DAY),
-      sent: 214,
-      delivered: 207,
-      reached: 168,
-      replied: 61,
-      booked: weeks[7].booked,
-      booked_in_chat: weeks[7].booked,
-      booked_customers: weeks[7].booked + 4,
-      bookings_per_week: weeks,
-      bookings_per_day: Array.from({ length: 7 }, (_, index) => ({
-        day: isoDay(now - (6 - index) * DAY),
-        delivered: int(20, 48),
-        reminded: int(4, 18),
-        booked: int(0, 4),
-      })),
-    },
+    this_week: weekOf(query, weeks),
     value: { delivered_contacts: 712, converted: 94, rate: 94 / 712 },
     leads_left: { in_window: LEADS.filter((lead) => lead.status === 'waiting' && lead.days_left >= settings.window.min_days && lead.days_left <= settings.window.max_days).length, window: settings.window },
     whatsapp: reachOf(LEADS),
@@ -389,7 +409,7 @@ function applyPatch(patch: SettingsPatch) {
 }
 
 function respond(path: string, method: string, query: Record<string, unknown>, body: unknown) {
-  if (path === 'home') return home()
+  if (path === 'home') return home(query)
   if (path === 'conversations') {
     const filter = (query.filter as ConversationFilter) || 'all'
     const searched = CONVERSATIONS.map((entry) => entry.item).filter((item) => matches(`${item.name} ${item.phone} ${item.plate}`, query.search) && (!query.station || item.station === query.station))
