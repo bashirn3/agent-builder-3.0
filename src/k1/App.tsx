@@ -4,7 +4,7 @@ import { usePlayground } from './data/usePlayground'
 import { AuthPage, NoTeamPage, SsoCallbackPage } from './pages/AuthPage'
 import { CalendarPage } from './pages/CalendarPage'
 import { ComparePage } from './pages/ComparePage'
-import { HookLabPage } from './pages/HookLabPage'
+import { OpenersPage } from './pages/OpenersPage'
 import { ConversationsPage } from './pages/prod/ConversationsPage'
 import { ControlPage } from './pages/prod/ControlPage'
 import { HomePage } from './pages/prod/HomePage'
@@ -32,7 +32,7 @@ function Workspace({ compact }: { compact: boolean }) {
   const [filters, setFilters] = useState<ChatFilters>(EMPTY_CHAT_FILTERS)
 
   const t = useCopy()
-  const titles: Record<string, string> = { playground: t.nav.playground, compare: t.nav.compare, chats: t.nav.testChats, leads: t.nav.leads, calendar: t.nav.calendar, staging: t.nav.staging, hooks: t.nav.hooks, home: t.nav.homePage, liveChats: t.nav.conversations, liveLeads: t.nav.leads, optimise: t.nav.optimise, control: t.nav.control, team: t.nav.team }
+  const titles: Record<string, string> = { playground: t.nav.playground, compare: t.nav.compare, chats: t.nav.testChats, leads: t.nav.leads, calendar: t.nav.calendar, staging: t.nav.staging, openers: t.nav.openers, home: t.nav.homePage, liveChats: t.nav.conversations, liveLeads: t.nav.leads, optimise: t.nav.optimise, control: t.nav.control, team: t.nav.team }
   useEffect(() => {
     document.title = `${titles[route.page] ?? 'A-Katsastus'} · A-Katsastus`
   }, [route.page, t])
@@ -44,7 +44,7 @@ function Workspace({ compact }: { compact: boolean }) {
   else if (route.page === 'leads') page = <LeadsPage id={route.id} compact={compact} notify={push} onImported={playground.refreshLeads} />
   else if (route.page === 'calendar') page = <CalendarPage notify={push} />
   else if (route.page === 'staging') page = <StagingPage store={playground} notify={push} />
-  else if (route.page === 'hooks') page = <HookLabPage />
+  else if (route.page === 'openers') page = <OpenersPage store={playground} compact={compact} notify={push} />
   else if (route.page === 'home') page = <HomePage />
   else if (route.page === 'liveChats') page = <ConversationsPage id={route.id} compact={compact} notify={push} />
   else if (route.page === 'liveLeads') page = <LiveLeadsPage compact={compact} />

@@ -88,10 +88,19 @@ function summarise(text: string, t: Copy) {
 
 type PanelTab = 'overview' | 'opener'
 
+// The Openers page sends people back here with the opener tab open, once.
+const TAB_KEY = 'k1-playground-tab'
+function requestedTab(): PanelTab {
+  try { return sessionStorage.getItem(TAB_KEY) === 'opener' ? 'opener' : 'overview' } catch { return 'overview' }
+}
+function clearRequestedTab() {
+  try { sessionStorage.removeItem(TAB_KEY) } catch { /* nothing stored */ }
+}
+
 function Inspector({ store, showTitle = true, tab: controlledTab }: { store: PlaygroundStore; showTitle?: boolean; tab?: PanelTab }) {
   const { config, draft, dirty, saving } = store
   const t = useCopy()
-  const [ownTab, setTab] = useState<PanelTab>('overview')
+  const [ownTab, setTab] = useState<PanelTab>(requestedTab)
   const tab = controlledTab ?? ownTab
   const [expanded, setExpanded] = useState(false)
   const leadLang = detectLanguage(store.lead?.language)
@@ -593,7 +602,8 @@ type MobileTab = PanelTab | 'preview'
 
 export function PlaygroundPage({ store, compact }: { store: PlaygroundStore; compact: boolean }) {
   const t = useCopy()
-  const [mobileTab, setMobileTab] = useState<MobileTab>('overview')
+  const [mobileTab, setMobileTab] = useState<MobileTab>(requestedTab)
+  useEffect(clearRequestedTab, [])
 
   if (store.loadError) {
     return (

@@ -1,21 +1,20 @@
 import { clerkEnabled } from '../auth/session'
 import { readSessionToken } from './builderApi'
 import { PROD_API } from './prodApi'
+import type { Lang } from './language'
 
-// Hook Lab scores first messages with fixed rules (no model) and rewrites them in cycles.
+// Hook Lab scores a first message with fixed rules (no model). It judges K1 openers here; it never writes them.
 // The browser only talks to the K1 workflow, which checks the Clerk session and holds the Hook Lab key.
-
-export type HookProfile = 'recruitment' | 'reactivation' | 'generic'
-export type HookChannel = 'whatsapp' | 'sms' | 'linkedin' | 'email' | 'other'
-export type HookContext = { sender?: string; company?: string; role?: string; channel?: HookChannel; language?: string; facts?: string[] }
 
 export const CRITERIA = ['accuracy', 'naturalness', 'reply', 'personalisation', 'cta', 'concision', 'privacy'] as const
 export type Criterion = (typeof CRITERIA)[number]
 export type Scores = Record<Criterion, number>
 
+// Hook Lab does not publish the maximum of each criterion; these are the ones its scores add up to 100 with.
+export const CRITERION_MAX: Scores = { accuracy: 25, naturalness: 20, reply: 20, personalisation: 15, cta: 10, concision: 5, privacy: 5 }
+
 export type HookAnalysis = {
   text: string
-  profile: HookProfile
   language: string
   words: number
   questions: number
@@ -24,54 +23,6 @@ export type HookAnalysis = {
   hard_fails: string[]
   discarded: boolean
   notes: string[]
-  family: string
-}
-
-export type IterateResult = {
-  source: HookAnalysis
-  iterations: number
-  valid: number
-  rejected: number
-  top: HookAnalysis[]
-  candidates?: HookAnalysis[]
-}
-
-export type CycleRecord = { cycle: number; parents: string[]; tried: number; valid: number; rejected: number; top: HookAnalysis[] }
-export type JobStatus = 'queued' | 'running' | 'done' | 'error'
-
-export type CycleJob = {
-  id: string
-  createdAt: string
-  updatedAt: string
-  status: JobStatus
-  error?: string
-  situation: string
-  profile: HookProfile
-  text: string
-  context?: HookContext
-  improvements: number
-  keep: number
-  cycles: number
-  currentCycle: number
-  source: HookAnalysis
-  elites: HookAnalysis[]
-  history: CycleRecord[]
-  hooks: HookAnalysis[]
-}
-
-export type JobSummary = {
-  id: string
-  status: JobStatus
-  situation: string
-  profile: HookProfile
-  createdAt: string
-  updatedAt: string
-  currentCycle: number
-  cycles: number
-  improvements: number
-  keep: number
-  bestTotal: number | null
-  preview: string
 }
 
 export class HookError extends Error {
@@ -84,13 +35,7 @@ export class HookError extends Error {
   }
 }
 
-type Base = { text: string; profile: HookProfile; context: HookContext }
-type Call =
-  | ({ action: 'analyze' } & Base)
-  | ({ action: 'iterate'; iterations?: number; top?: number } & Base)
-  | ({ action: 'create_job'; situation: string; improvements: number; keep: number; cycles: number } & Base)
-  | { action: 'list_jobs'; profile?: HookProfile; situation?: string }
-  | { action: 'get_job'; id: string }
+type Call = { action: 'analyze'; language: Lang; text: string } | { action: 'analyze_many'; language: Lang; texts: string[] }
 
 async function call<T>(body: Call, signal?: AbortSignal): Promise<T> {
   if (!clerkEnabled) return preview(body) as Promise<T>
@@ -116,66 +61,46 @@ async function call<T>(body: Call, signal?: AbortSignal): Promise<T> {
   }
 }
 
-export const analyzeHook = (input: Base, signal?: AbortSignal) => call<HookAnalysis>({ action: 'analyze', ...input }, signal)
-export const iterateHook = (input: Base & { iterations?: number; top?: number }, signal?: AbortSignal) => call<IterateResult>({ action: 'iterate', ...input }, signal)
-export const createJob = (input: Base & { situation: string; improvements: number; keep: number; cycles: number }, signal?: AbortSignal) => call<CycleJob>({ action: 'create_job', ...input }, signal)
-export const listJobs = (signal?: AbortSignal) => call<{ jobs: JobSummary[] }>({ action: 'list_jobs' }, signal).then((result) => result.jobs ?? [])
-export const getJob = (id: string, signal?: AbortSignal) => call<CycleJob>({ action: 'get_job', id }, signal)
+const CHUNK = 30
+
+// One score per text, in the same order. Texts go in chunks so one request stays well under the proxy's limit.
+export async function scoreOpeners(language: Lang, texts: string[], signal?: AbortSignal): Promise<HookAnalysis[]> {
+  const out: HookAnalysis[] = []
+  for (let index = 0; index < texts.length; index += CHUNK) {
+    const chunk = texts.slice(index, index + CHUNK)
+    const result = await call<{ results: (HookAnalysis | null)[] }>({ action: 'analyze_many', language, texts: chunk }, signal)
+    chunk.forEach((text, position) => {
+      const found = result.results?.[position]
+      if (!found) throw new HookError('hooklab_incomplete')
+      out.push({ ...found, text })
+    })
+  }
+  return out
+}
 
 // ---------- Preview (no sign-in configured): a small stand-in so the page can be tried offline ----------
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-const PREVIEW_JOBS: CycleJob[] = []
 
-function previewAnalysis(text: string, profile: HookProfile): HookAnalysis {
+function previewAnalysis(text: string, language: Lang): HookAnalysis {
   const words = text.trim().split(/\s+/).filter(Boolean).length
   const questions = (text.match(/\?/g) ?? []).length
-  const concision = words <= 18 ? 5 : words <= 28 ? 3 : 1
-  const cta = questions ? 10 : 4
-  const scores: Scores = { accuracy: 25, naturalness: Math.max(8, 20 - Math.floor(words / 8)), reply: questions ? 17 : 9, personalisation: /\b(Hei|Hi)\b/.test(text) ? 12 : 6, cta, concision, privacy: 5 }
-  const total = Object.values(scores).reduce((sum, value) => sum + value, 0)
-  const hard = profile === 'recruitment' && /https?:\/\//.test(text) ? ['links are blocked in recruitment openers'] : []
-  return { text, profile, language: /[äö]|\bhei\b/i.test(text) ? 'fi' : 'en', words, questions, scores, total, hard_fails: hard, discarded: hard.length > 0, notes: [], family: 'COMPANY_LED' }
-}
-
-function previewVariants(text: string, profile: HookProfile, count: number) {
-  const sentences = text.split(/(?<=[.?!])\s+/).filter(Boolean)
-  const pool = new Set<string>([text])
-  if (sentences.length > 2) pool.add(sentences.slice(0, 1).concat(sentences.slice(-1)).join(' '))
-  if (sentences.length > 1) pool.add(sentences.slice(-2).join(' '))
-  if (sentences.length > 1) pool.add(sentences.slice(0, -1).join(' ') + ' Voitko vastata lyhyesti?')
-  pool.add(sentences[sentences.length - 1] ?? text)
-  return [...pool].map((line) => previewAnalysis(line, profile)).sort((a, b) => b.total - a.total).slice(0, Math.max(count, 1))
+  const scores: Scores = {
+    accuracy: 25,
+    naturalness: Math.max(8, 20 - Math.floor(words / 8)),
+    reply: questions ? 17 : 9,
+    personalisation: /\b(Hei|Hej|Hi)\b/.test(text) ? 12 : 6,
+    cta: questions ? 10 : 4,
+    concision: words <= 18 ? 5 : words <= 28 ? 3 : 1,
+    privacy: 5,
+  }
+  const hard = language === 'en' && /according to our records/i.test(text) ? ['exposes internal systems'] : []
+  const total = hard.length ? 0 : Object.values(scores).reduce((sum, value) => sum + value, 0)
+  return { text, language, words, questions, scores, total, hard_fails: hard, discarded: hard.length > 0, notes: [] }
 }
 
 async function preview(body: Call): Promise<unknown> {
-  await sleep(350)
-  if (body.action === 'analyze') return previewAnalysis(body.text, body.profile)
-  if (body.action === 'iterate') {
-    const top = previewVariants(body.text, body.profile, body.top ?? 3)
-    return { source: previewAnalysis(body.text, body.profile), iterations: body.iterations ?? 30, valid: top.length, rejected: 0, top }
-  }
-  if (body.action === 'create_job') {
-    const source = previewAnalysis(body.text, body.profile)
-    let parents = [body.text]
-    const history: CycleRecord[] = []
-    for (let cycle = 1; cycle <= body.cycles; cycle++) {
-      const pool = new Map<string, HookAnalysis>()
-      parents.forEach((parent) => previewVariants(parent, body.profile, 6).forEach((item) => pool.set(item.text, item)))
-      const top = [...pool.values()].sort((a, b) => b.total - a.total).slice(0, body.keep)
-      history.push({ cycle, parents, tried: pool.size, valid: pool.size, rejected: 0, top })
-      parents = top.map((item) => item.text)
-    }
-    const hooks = [...new Map(history.flatMap((item) => item.top).map((item) => [item.text, item])).values()].sort((a, b) => b.total - a.total)
-    const now = new Date().toISOString()
-    const job: CycleJob = { id: `preview${PREVIEW_JOBS.length + 1}`, createdAt: now, updatedAt: now, status: 'done', situation: body.situation, profile: body.profile, text: body.text, context: body.context, improvements: body.improvements, keep: body.keep, cycles: body.cycles, currentCycle: body.cycles, source, elites: history[history.length - 1]?.top ?? [], history, hooks }
-    PREVIEW_JOBS.unshift(job)
-    return job
-  }
-  if (body.action === 'list_jobs') {
-    return { jobs: PREVIEW_JOBS.map((job): JobSummary => ({ id: job.id, status: job.status, situation: job.situation, profile: job.profile, createdAt: job.createdAt, updatedAt: job.updatedAt, currentCycle: job.currentCycle, cycles: job.cycles, improvements: job.improvements, keep: job.keep, bestTotal: job.hooks[0]?.total ?? null, preview: job.hooks[0]?.text ?? job.text })) }
-  }
-  const found = PREVIEW_JOBS.find((job) => job.id === body.id)
-  if (!found) throw new HookError('not_found', 404)
-  return found
+  await sleep(250)
+  if (body.action === 'analyze') return previewAnalysis(body.text, body.language)
+  return { results: body.texts.map((text) => previewAnalysis(text, body.language)) }
 }
