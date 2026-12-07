@@ -2,7 +2,7 @@ import { k1Env, readSessionToken } from './builderApi'
 import { fixtureResponse } from './prodFixtures'
 
 // Production reads live outreach from the EU n8n. The frontend holds no API key: every call carries the Clerk session.
-const PROD_API = (k1Env('K1_API_PRODUCTION') || 'https://n8n-eu.wasup.co/webhook').replace(/\/+$/, '')
+export const PROD_API = (k1Env('K1_API_PRODUCTION') || 'https://n8n-eu.wasup.co/webhook').replace(/\/+$/, '')
 
 export type ProdEndpoint = 'home' | 'conversations' | 'conversation' | 'leads' | 'performance' | 'controls' | 'batch'
 

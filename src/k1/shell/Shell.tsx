@@ -190,6 +190,7 @@ export function Sidebar({ route, environment, onNavigate }: { route: Route; envi
           {link({ page: 'compare' }, route.page === 'compare', <><Columns size={16} strokeWidth={1.75} />{t.nav.compare}</>)}
           {link({ page: 'calendar' }, route.page === 'calendar', <><CalendarDays size={16} strokeWidth={1.75} />{t.nav.calendar}</>)}
           {link({ page: 'staging' }, route.page === 'staging', <><WhatsApp size={16} />{t.nav.staging}</>)}
+          {link({ page: 'hooks' }, route.page === 'hooks', <><Play size={16} />{t.nav.hooks}</>)}
         </>
       )}
     </nav>
