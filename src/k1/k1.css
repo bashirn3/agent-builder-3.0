@@ -1417,4 +1417,9 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
   .k1-prod-details { padding: 20px 16px 32px; }
 }
 .k1-menu__heading { padding: 8px 8px 4px; margin-top: 4px; border-top: 1px solid var(--k1-line-soft); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--k1-muted); }
-.k1-prod-split { align-self: flex-start; }
+.k1-prod-split { align-self: flex-start; grid-auto-columns: max-content; gap: 2px; height: 38px; padding: 3px; }
+.k1-prod-split button { height: 32px; padding: 0 16px; font-size: 13px; white-space: nowrap; }
+@media (max-width: 640px) {
+  .k1-prod-split { align-self: stretch; grid-auto-columns: 1fr; }
+  .k1-prod-split button { padding: 0 6px; font-size: 12.5px; }
+}
