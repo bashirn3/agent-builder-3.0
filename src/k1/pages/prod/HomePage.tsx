@@ -1,12 +1,17 @@
 import { useState } from 'react'
 import { isSample, prodApi, type Range } from '../../data/prodApi'
-import { useCopy } from '../../i18n'
+import { locale, useCopy } from '../../i18n'
 import { href } from '../../routes'
 import { CalendarDays, Check, MessageCircle, MessagesSquare, Users } from '../../ui/icons'
 import { AreaChart, StatCard } from './charts'
 import { Card, CardsSkeleton, ErrorState, fmtDay, fmtNum, fmtRate, ProdHead, useProdData } from './shared'
 
 const RANGES: Range[] = ['week', 'month', 'all']
+
+function fmtSplit(count: number | undefined, contacts: number) {
+  if (count === undefined || !contacts) return '—'
+  return `${(Math.round((count / contacts) * 1000) / 10).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
+}
 
 function helsinkiToday() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Helsinki', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
@@ -68,7 +73,7 @@ export function HomePage() {
             <Card title={p.bookingRate}>
               <div className="k1-prod-figure">
                 <strong>{fmtRate(data.value.rate)}</strong>
-                <span>{p.rateLabel}</span>
+                <span>{p.deadlineSplit(fmtSplit(data.value.before_deadline, data.value.delivered_contacts), fmtSplit(data.value.after_deadline, data.value.delivered_contacts))}</span>
               </div>
               <span className="k1-rank__bar" aria-hidden="true"><span style={{ width: `${Math.min(1, data.value.rate ?? 0) * 100}%` }} /></span>
               <p className="k1-hint">{p.rateHint(fmtNum(data.value.converted), fmtNum(data.value.delivered_contacts))}</p>
