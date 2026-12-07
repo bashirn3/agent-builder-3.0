@@ -1,6 +1,6 @@
 import { copy } from '../i18n'
 import { AnimatePresence, motion } from 'motion/react'
-import { ReactNode, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { Fragment, ReactNode, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Check, ChevronDown, X } from './icons'
 import { ease } from '../../lib/motion'
 import { Popover } from './overlay'
@@ -306,7 +306,7 @@ export function MultiSelect<T extends string>({
   )
 }
 
-export type MenuItem = { label: string; icon?: ReactNode; onSelect: () => void; tone?: 'danger'; hint?: string }
+export type MenuItem = { label: string; icon?: ReactNode; onSelect: () => void; tone?: 'danger'; hint?: string; heading?: string }
 
 export function Menu({ trigger, items, label, align = 'end', header }: {
   trigger: (props: { ref: React.Ref<HTMLButtonElement>; onClick: () => void; 'aria-expanded': boolean; 'aria-haspopup': 'menu' }) => ReactNode
@@ -339,21 +339,23 @@ export function Menu({ trigger, items, label, align = 'end', header }: {
         <div ref={menuRef} role="menu" aria-label={label} className="k1-menu" onKeyDown={onKey}>
           {header}
           {items.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              role="menuitem"
-              className={`k1-menu__item${item.tone === 'danger' ? ' is-danger' : ''}`}
-              onClick={() => {
-                setOpen(false)
-                anchorRef.current?.focus()
-                item.onSelect()
-              }}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-              {item.hint && <small>{item.hint}</small>}
-            </button>
+            <Fragment key={item.label}>
+              {item.heading && <div className="k1-menu__heading" role="presentation">{item.heading}</div>}
+              <button
+                type="button"
+                role="menuitem"
+                className={`k1-menu__item${item.tone === 'danger' ? ' is-danger' : ''}`}
+                onClick={() => {
+                  setOpen(false)
+                  anchorRef.current?.focus()
+                  item.onSelect()
+                }}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+                {item.hint && <small>{item.hint}</small>}
+              </button>
+            </Fragment>
           ))}
         </div>
       </Popover>

@@ -11,7 +11,7 @@ import { outreachReply, stagingParts, whatsappRuns } from '../../data/stagingVie
 import { WaGlyph } from '../../ui/WaGlyph'
 import { canSeeCoverage, DeliveryTag, EmptyState, PreviewNote, ErrorState, fmtClock, fmtDay, fmtNum, fmtTime, RefreshButton, StatusTag, stepLabel, useDebounced, useProdData } from './shared'
 
-const FILTERS: ConversationFilter[] = ['all', 'open', 'no_answer', 'booked', 'left_list', 'left_quiet', 'stopped']
+const FILTERS: ConversationFilter[] = ['all', 'open', 'no_answer', 'booked', 'left_list', 'left_quiet', 'stopped', 'refused_gone', 'refused_not_theirs', 'refused_elsewhere', 'refused_not_now']
 const PAGE = 50
 
 const readFilter = (): ConversationFilter => {
@@ -55,7 +55,8 @@ export function ConversationsPage({ id, compact, notify }: {
             align="end"
             items={FILTERS.map((value) => ({
               label: p.filters[value],
-              hint: list.data ? fmtNum(list.data.counts[value]) : undefined,
+              hint: list.data ? fmtNum(list.data.counts[value] ?? 0) : undefined,
+              heading: value === 'refused_gone' ? p.refusalHeading : undefined,
               icon: <span className="k1-menu__check">{filter === value && <Check size={14} />}</span>,
               onSelect: () => pickFilter(value),
             }))}
@@ -77,7 +78,7 @@ export function ConversationsPage({ id, compact, notify }: {
       {filter !== 'all' && (
         <div className="k1-chips"><div className="k1-chips__row">
           <span className="k1-chip">
-            {p.filters[filter]}{list.data ? ` · ${fmtNum(list.data.counts[filter])}` : ''}
+            {p.filters[filter]}{list.data ? ` · ${fmtNum(list.data.counts[filter] ?? 0)}` : ''}
             <button type="button" aria-label={`${p.clearAll}: ${p.filters[filter]}`} onClick={() => pickFilter('all')}><X size={14} /></button>
           </span>
           <button type="button" className="k1-link k1-link--danger" onClick={() => pickFilter('all')}>{p.clearAll}</button>
@@ -211,7 +212,7 @@ function Details({ detail }: { detail: ConversationDetail }) {
       <Facts heading={p.conversation} rows={[
         [p.status, <StatusTag status={conversation.status} />],
         [p.outcome, conversation.outcome ? t.prod.outcomes[conversation.outcome as keyof typeof t.prod.outcomes] ?? conversation.outcome : '—'],
-        [p.reason, conversation.reason ? (t.prod.reasonNames[conversation.reason] ?? conversation.reason) : '—'],
+        [p.reason, conversation.reason_group ? (t.prod.reasonGroups[conversation.reason_group] ?? conversation.reason_group) : conversation.reason ? (t.prod.reasonNames[conversation.reason] ?? conversation.reason) : '—'],
         [p.botBuild, <code>{conversation.bot_build}</code>],
       ]} />
       <Facts heading={p.reminders} rows={detail.reminders.length

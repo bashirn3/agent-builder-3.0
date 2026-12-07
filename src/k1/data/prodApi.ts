@@ -24,7 +24,7 @@ export type WhatsAppReach = {
   share_unreachable: number | null
 }
 export type ConversationStatus = 'open' | 'no_answer' | 'booked' | 'left_list' | 'stopped' | 'closed'
-export type ConversationFilter = 'all' | 'open' | 'no_answer' | 'booked' | 'left_list' | 'left_quiet' | 'stopped'
+export type ConversationFilter = 'all' | 'open' | 'no_answer' | 'booked' | 'left_list' | 'left_quiet' | 'stopped' | 'refused_gone' | 'refused_not_theirs' | 'refused_elsewhere' | 'refused_not_now'
 export type LeadStatus = 'waiting' | 'in_sequence' | 'replied' | 'booked' | 'left_list' | 'stopped' | 'failed' | 'holdout' | 'closed'
 export type Range = 'week' | 'month' | 'all'
 
@@ -68,7 +68,7 @@ export type ConversationItem = {
 export type ConversationList = { counts: Record<ConversationFilter, number>; items: ConversationItem[]; next_cursor: string | null }
 
 export type ConversationDetail = {
-  conversation: { id: string; status: ConversationStatus; outcome: string | null; reason: string | null; bot_build: string }
+  conversation: { id: string; status: ConversationStatus; outcome: string | null; reason: string | null; reason_group?: string | null; bot_build: string }
   customer: { name: string; phone: string; plate: string; station: string; language: string; deadline: string }
   reminders: Array<{ step: Step; sent_at: string; delivery: Delivery }>
   messages: Array<{ from: 'bot' | 'customer'; text: string; at: string; kind?: 'reminder' | string; step?: Step; buttons?: string[] }>

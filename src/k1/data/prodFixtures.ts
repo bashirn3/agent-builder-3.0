@@ -145,13 +145,16 @@ function conversation(index: number, plan: Plan): StoredConversation {
       started_by: 'opener', last_message_at: last.at, last_from: last.from, waiting_since: waiting,
     },
     detail: {
-      conversation: { id, status, outcome, reason, bot_build: 'prod1' },
+      conversation: { id, status, outcome, reason, reason_group: refusalGroup(status, index), bot_build: 'prod1' },
       customer: { name: who.name, phone: full(who.digits), plate: who.plate, station: who.station, language: who.language, deadline: isoDay(who.deadline) },
       reminders, messages, bookings,
       left: status === 'left_list' ? { at: at(start + 30 * 3_600_000), later: { hours: 30 } } : null,
     },
   }
 }
+
+const REFUSAL_GROUPS = ['no longer has the vehicle', 'not their vehicle', 'inspected or booked elsewhere', 'not now or not needed']
+const refusalGroup = (status: Plan, index: number) => (status === 'stopped' || status === 'left_list' || (status === 'open' && index % 2 === 0) ? REFUSAL_GROUPS[index % REFUSAL_GROUPS.length] : null)
 
 const STATUS_PLAN: Plan[] = ['booked', 'left_list', 'open', 'booked', 'handoff', 'no_answer', 'booked', 'stopped', 'no_answer', 'open', 'booked', 'no_answer', 'handoff', 'booked', 'no_answer', 'booked', 'stopped', 'no_answer', 'open', 'booked', 'no_answer', 'booked', 'no_answer', 'booked', 'open', 'no_answer']
 const CONVERSATIONS = STATUS_PLAN.map((status, index) => conversation(index, status))
@@ -220,6 +223,10 @@ const history = Array.from({ length: 10 }, (_, index) => {
   return { date: isoDay(now - index * DAY), sent, delivered: sent - failed, failed }
 })
 
+const REFUSAL_FILTERS: Record<string, string> = { refused_gone: REFUSAL_GROUPS[0], refused_not_theirs: REFUSAL_GROUPS[1], refused_elsewhere: REFUSAL_GROUPS[2], refused_not_now: REFUSAL_GROUPS[3] }
+const refusedIds = (filter: string) => new Set(CONVERSATIONS.filter((entry) => entry.detail.conversation.reason_group === REFUSAL_FILTERS[filter]).map((entry) => entry.item.id))
+const refused = (items: ConversationItem[], filter: string) => items.filter((item) => refusedIds(filter).has(item.id)).length
+
 const counts = (items: ConversationItem[]) => ({
   all: items.length,
   open: items.filter((item) => item.status === 'open').length,
@@ -228,6 +235,10 @@ const counts = (items: ConversationItem[]) => ({
   left_list: items.filter((item) => item.status === 'left_list').length,
   left_quiet: 0,
   stopped: items.filter((item) => item.status === 'stopped').length,
+  refused_gone: refused(items, 'refused_gone'),
+  refused_not_theirs: refused(items, 'refused_not_theirs'),
+  refused_elsewhere: refused(items, 'refused_elsewhere'),
+  refused_not_now: refused(items, 'refused_not_now'),
 })
 
 function page<T>(items: T[], cursor: unknown, limit: unknown) {
@@ -414,7 +425,7 @@ function respond(path: string, method: string, query: Record<string, unknown>, b
   if (path === 'conversations') {
     const filter = (query.filter as ConversationFilter) || 'all'
     const searched = CONVERSATIONS.map((entry) => entry.item).filter((item) => matches(`${item.name} ${item.phone} ${item.plate}`, query.search) && (!query.station || item.station === query.station))
-    const shown = filter === 'all' ? searched : searched.filter((item) => item.status === filter)
+    const shown = filter === 'all' ? searched : filter.startsWith('refused_') ? searched.filter((item) => refusedIds(filter).has(item.id)) : searched.filter((item) => item.status === filter)
     return { counts: counts(searched), ...page(shown, query.cursor, query.limit) }
   }
   if (path === 'conversation') {
