@@ -348,12 +348,6 @@ function performance(range: Range): Performance {
   const peopleReached = Math.round(delivered * 0.83)
   return {
     range,
-    button_compare: {
-      link_started: '2026-12-03',
-      matured_through: new Date(now - 7 * DAY).toISOString().slice(0, 10),
-      reply: { messages: Math.round(sum('sent') * 0.8), people: Math.round(sum('sent') * 0.6), replied: Math.round(sum('replied') * 0.8), booked: Math.round(sum('booked_in_chat') * 0.8), matured_people: Math.round(sum('sent') * 0.5), left_list: Math.round(sum('left_list') * 0.9), left_rate: 0.24 },
-      link: { messages: Math.round(sum('sent') * 0.2), people: Math.round(sum('sent') * 0.2), replied: Math.round(sum('replied') * 0.2), booked: Math.round(sum('booked_in_chat') * 0.2), matured_people: 0, left_list: 0, left_rate: null },
-    },
     funnel: {
       sent: sum('sent'), delivered, read: sum('read'), replied: sum('replied'), booked_in_chat: sum('booked_in_chat'), left_list: sum('left_list'), stops: sum('stops'), not_on_whatsapp: 12, whatsapp: reachOf(LEADS),
       people_messaged: Math.round(sum('sent') * 0.84), people_reached: peopleReached, converted,

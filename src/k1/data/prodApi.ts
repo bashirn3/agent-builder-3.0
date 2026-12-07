@@ -102,12 +102,8 @@ export type MatrixRow = {
   booked_in_chat: number; left_list: number; converted: number; holdout_converted: number; uplift: number | null; stops: number; handoffs: number; open: number; billable: number
 }
 
-export type ButtonColumn = { messages: number; people: number; replied: number; booked: number; matured_people: number; left_list: number; left_rate: number | null }
-export type ButtonCompare = { link_started: string; matured_through: string; reply: ButtonColumn; link: ButtonColumn }
-
 export type Performance = {
   range: Range
-  button_compare?: ButtonCompare
   funnel: { sent: number; delivered: number; read: number; replied: number; booked_in_chat: number; left_list: number; not_on_whatsapp?: number; stops?: number; whatsapp?: WhatsAppReach; people_messaged?: number; people_reached?: number; converted: number; rate: number | null; holdout: number; holdout_converted: number; uplift: number | null }
   bookings_per_week: Array<{ week_start: string; before_deadline: number; after_deadline: number; by_step?: Partial<Record<Step, number>> }>
   by_station: Array<{ station: string; delivered: number; converted: number; rate: number | null }>
