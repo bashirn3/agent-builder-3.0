@@ -19,7 +19,7 @@ const FIELD_GUIDE = [
   'funnel.left_list = customers who dropped off K1\'s daily list (booked or inspected elsewhere); funnel.stops = customers who asked us to stop messaging them in the period.',
   'Rates are fractions from 0 to 1. funnel.sent and funnel.delivered count messages. funnel.people_messaged and funnel.people_reached count customers. funnel.rate = converted / people_reached, where converted means booked.',
   'holdout = customers deliberately not messaged (10%); holdout_converted = how many of them booked anyway. uplift = rate minus the hold-out booking rate.',
-  'send_hours gives reply_rate and booking_rate for messages sent in that weekday and hour. It lists every cell, including those with few sends; the page only shows cells with 10 or more sends.',
+  'send_hours gives reply_rate and booking_rate for messages sent in that weekday and hour. It lists every cell, including those with few sends; the page only shows cells with 10 or more sends. send_hours_by.opener and send_hours_by.reminders give the same cells for first messages only and for reminders only (reminder_1, reminder_2, reminder_3).',
   'by_message.step: opener is the first message. reminder_2 is the day 7 reminder. reminder_1 is the day 14 reminder and reminder_3 is the past due reminder; both are left out of the table while switched off.',
   'bookings_per_week.by_step counts each booking under the last message the customer got before booking.',
   'A null rate or uplift means there is not enough data yet.',
@@ -228,15 +228,30 @@ function BookedAfter({ data, off }: { data: Performance; off: Set<Step> }) {
 
 type HourCell = Performance['send_hours'][number]
 
+const SPLITS = ['all', 'opener', 'reminders'] as const
+type Split = (typeof SPLITS)[number]
+
 function SendHours({ data }: { data: Performance }) {
   const p = useCopy().prod.optimise
-  const cells = data.send_hours.filter((cell) => cell.sends >= MIN_SENDS)
+  const [split, setSplit] = useState<Split>('all')
+  const by = data.send_hours_by
+  const source = split === 'all' || !by ? data.send_hours : by[split]
+  const cells = source.filter((cell) => cell.sends >= MIN_SENDS)
   const hasBookings = cells.some((cell) => cell.booking_rate !== undefined)
   return (
-    <div className="k1-prod-grid k1-prod-grid--two">
-      <HourHeat title={p.sendHours} cells={cells} rate={(cell) => cell.reply_rate} hint={p.cellHint} />
-      <HourHeat title={p.bookingHours} cells={hasBookings ? cells : []} rate={(cell) => cell.booking_rate ?? null} hint={p.bookingCellHint} />
-    </div>
+    <>
+      {by && (
+        <div className="k1-segmented k1-prod-split" role="group" aria-label={p.sendSplit}>
+          {SPLITS.map((value) => (
+            <button key={value} type="button" className={split === value ? 'is-active' : undefined} aria-pressed={split === value} onClick={() => setSplit(value)}>{p.sendSplits[value]}</button>
+          ))}
+        </div>
+      )}
+      <div className="k1-prod-grid k1-prod-grid--two">
+        <HourHeat title={p.sendHours} cells={cells} rate={(cell) => cell.reply_rate} hint={p.cellHint} />
+        <HourHeat title={p.bookingHours} cells={hasBookings ? cells : []} rate={(cell) => cell.booking_rate ?? null} hint={p.bookingCellHint} />
+      </div>
+    </>
   )
 }
 

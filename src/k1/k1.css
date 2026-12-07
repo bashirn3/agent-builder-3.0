@@ -1417,3 +1417,4 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
   .k1-prod-details { padding: 20px 16px 32px; }
 }
 .k1-menu__heading { padding: 8px 8px 4px; margin-top: 4px; border-top: 1px solid var(--k1-line-soft); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--k1-muted); }
+.k1-prod-split { align-self: flex-start; }
