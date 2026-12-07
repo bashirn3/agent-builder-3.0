@@ -1416,3 +1416,12 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
   .k1-prod-batch__split { grid-template-columns: 1fr; gap: 16px; }
   .k1-prod-details { padding: 20px 16px 32px; }
 }
+
+.k1-prod-compare-note { margin: 10px 0 0; overflow-wrap: anywhere; }
+.k1-prod-basis { display: block; font-weight: 400; }
+.k1-prod-compare { table-layout: fixed; width: 100%; }
+.k1-prod-compare th, .k1-prod-compare td { white-space: normal; overflow-wrap: break-word; }
+.k1-prod-compare th:first-child, .k1-prod-compare td:first-child { width: 46%; }
+@media (max-width: 900px) { .k1-prod-compare th, .k1-prod-compare td { padding-left: 8px; padding-right: 8px; } }
+.k1-prod-compare-card { grid-template-columns: minmax(0, 1fr); }
+.k1-prod-compare { min-width: 0; }

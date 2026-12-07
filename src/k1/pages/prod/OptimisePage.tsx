@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { isSample, prodApi, reminderSwitchedOff, type Performance, type Range, type Step, type Timing } from '../../data/prodApi'
+import { isSample, prodApi, reminderSwitchedOff, type ButtonColumn, type Performance, type Range, type Step, type Timing } from '../../data/prodApi'
 import { useCopy } from '../../i18n'
 import { CalendarDays, Check, Copy, MessagesSquare, Optimise } from '../../ui/icons'
 import { BarChart, PieChart, RankTable, StatCard } from './charts'
@@ -22,6 +22,7 @@ const FIELD_GUIDE = [
   'send_hours gives reply_rate and booking_rate for messages sent in that weekday and hour. It lists every cell, including those with few sends; the page only shows cells with 10 or more sends.',
   'by_message.step: opener is the first message. reminder_2 is the day 7 reminder. reminder_1 is the day 14 reminder and reminder_3 is the past due reminder; both are left out of the table while switched off.',
   'bookings_per_week.by_step counts each booking under the last message the customer got before booking.',
+  'button_compare compares messages that ended with the WhatsApp reply button against messages that ended with the booking link (link from 3 Dec 13:00 Helsinki for the first message, from 4 Dec for reminders). Hold-out leads are left out. Replies, bookings and leaving the list count under the button on the last message before them. left_list and left_rate cover only people whose message is at least 7 days old (matured_through is the newest send day included); matured_people = 0 means not yet. Clicks on K1\'s site are not visible.',
   'A null rate or uplift means there is not enough data yet.',
 ]
 
@@ -123,6 +124,8 @@ function Report({ data, timing }: { data: Performance; timing: Timing | null }) 
 
       <BookedAfter data={data} off={off} />
 
+      {data.button_compare && <ButtonCompareCard data={data.button_compare} />}
+
       <div className="k1-prod-grid k1-prod-grid--two">
         <Card title={p.funnel}>
           <RankTable
@@ -222,6 +225,47 @@ function BookedAfter({ data, off }: { data: Performance; off: Set<Step> }) {
   return (
     <Card title={byStep ? p.bookedAfter : p.bookingsPerWeek} aside={<span className="k1-hint">{p.bookedAfterHint}</span>}>
       <BarChart label={byStep ? p.bookedAfter : p.bookingsPerWeek} x={x} series={series} share />
+    </Card>
+  )
+}
+
+function ButtonCompareCard({ data }: { data: NonNullable<Performance['button_compare']> }) {
+  const p = useCopy().prod.optimise.buttons
+  const columns: Array<{ key: 'reply' | 'link'; label: string; col: ButtonColumn }> = [
+    { key: 'reply', label: p.reply, col: data.reply },
+    { key: 'link', label: p.link, col: data.link },
+  ]
+  const sevenDay = (col: ButtonColumn, value: string) => col.matured_people === 0
+    ? <span className="k1-hint">{p.notYet}</span>
+    : (
+      <>
+        {value}
+        {col.matured_people < col.people && <small className="k1-hint k1-prod-basis">{p.basis(fmtNum(col.matured_people), fmtNum(col.people))}</small>}
+      </>
+    )
+  return (
+    <Card title={p.title} className="k1-prod-compare-card">
+      <div className="k1-prod-scroll">
+        <table className="k1-table k1-prod-compare">
+          <thead>
+            <tr>
+              <th scope="col">{p.button}</th>
+              {columns.map(({ key, label }) => <th key={key} scope="col" className="k1-table__num">{label}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="is-static"><td>{p.sent}</td>{columns.map(({ key, col }) => <td key={key} className="k1-table__num">{fmtNum(col.messages)}</td>)}</tr>
+            <tr className="is-static"><td>{p.people}</td>{columns.map(({ key, col }) => <td key={key} className="k1-table__num">{fmtNum(col.people)}</td>)}</tr>
+            <tr className="is-static"><td>{p.replied}</td>{columns.map(({ key, col }) => <td key={key} className="k1-table__num">{fmtNum(col.replied)}</td>)}</tr>
+            <tr className="is-static"><td>{p.booked}</td>{columns.map(({ key, col }) => <td key={key} className="k1-table__num">{fmtNum(col.booked)}</td>)}</tr>
+            <tr className="is-static"><td>{p.left}</td>{columns.map(({ key, col }) => <td key={key} className="k1-table__num">{sevenDay(col, fmtNum(col.left_list))}</td>)}</tr>
+            <tr className="is-static"><td>{p.leftRate}</td>{columns.map(({ key, col }) => <td key={key} className="k1-table__num">{sevenDay(col, fmtRate(col.left_rate))}</td>)}</tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="k1-hint k1-prod-compare-note">{p.linkStarted}</p>
+      <p className="k1-hint k1-prod-compare-note">{p.noClicks} {p.utm}</p>
+      <p className="k1-hint k1-prod-compare-note">{p.both}</p>
     </Card>
   )
 }
