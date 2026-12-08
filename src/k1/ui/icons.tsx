@@ -9,7 +9,7 @@ import {
   TextItalicIcon, ThumbsDownIcon, ThumbsUpIcon, UserIcon,  WhatsappIcon, BookOpen01Icon,
   Clock01Icon, UserMultipleIcon, UserAdd01Icon, Delete02Icon, Home01Icon, AnalyticsUpIcon, SlidersVerticalIcon,
 } from '@hugeicons/core-free-icons'
-import { Check as LucideCheck, ChevronsUpDown as LucideUpDown, Columns2 as LucideColumns, Eye as LucideEye, EyeOff as LucideEyeOff, MoreHorizontal as LucideMore, Plus as PlusLucide, Search as LucideSearch, Upload as UploadLucide, X as LucideX } from 'lucide-react'
+import { Check as LucideCheck, CheckCheck as LucideCheckCheck, ChevronsUpDown as LucideUpDown, Columns2 as LucideColumns, Eye as LucideEye, EyeOff as LucideEyeOff, MoreHorizontal as LucideMore, Plus as PlusLucide, Search as LucideSearch, Upload as UploadLucide, X as LucideX } from 'lucide-react'
 
 type IconProps = { size?: number; strokeWidth?: number; className?: string; style?: CSSProperties }
 
@@ -36,6 +36,7 @@ export const Plus = lucide(PlusLucide)
 export const Upload = lucide(UploadLucide)
 export const Columns = lucide(LucideColumns)
 export const Check = lucide(LucideCheck, 2)
+export const CheckCheck = lucide(LucideCheckCheck, 2)
 export const ChevronDown = huge(ArrowDown01Icon)
 export const ChevronLeft = huge(ArrowLeft01Icon)
 export const ChevronRight = huge(ArrowRight01Icon)

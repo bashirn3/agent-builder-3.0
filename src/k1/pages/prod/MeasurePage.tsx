@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { fetchMeasure, type Band, type MeasureReport, type Pair, type PastBand } from '../../data/measureApi'
 import { locale, useCopy, type Copy } from '../../i18n'
-import { Check, Info, MessageCircle, Users } from '../../ui/icons'
+import { CheckCheck, Info, MessageCircle, Users } from '../../ui/icons'
 import { AreaChart, RankTable, StatCard, type RankRow } from './charts'
 import { Card, CardsSkeleton, ErrorState, fmtDay, fmtNum, RefreshButton, useProdData } from './shared'
 
@@ -83,7 +83,7 @@ function View({ report, t }: { report: MeasureReport; t: Copy['measure'] }) {
       {!report.ok_sync && <p className="k1-prod-note" role="note">{t.syncWarning}</p>}
       <div className="k1-stat-cards k1-stat-cards--three k1-measure__cards">
         <StatCard icon={<Users size={14} />} label={t.cleanedNatural} value={pct(report.cleaned)} hint={t.cleanedNaturalHint} info={<InfoTip label={t.moreInfo} text={t.cleanedNaturalInfo} />} />
-        <StatCard icon={<Check size={14} />} label={t.outreachGroup} value={pct(report.us)} hint={t.outreachGroupHint} info={<InfoTip label={t.moreInfo} text={t.outreachGroupInfo} />} />
+        <StatCard icon={<CheckCheck size={14} />} label={t.outreachGroup} value={pct(report.us)} hint={t.outreachGroupHint} info={<InfoTip label={t.moreInfo} text={t.outreachGroupInfo} />} />
         <StatCard icon={<MessageCircle size={14} />} label={t.bookings} value={fmtNum(report.booked)} hint={t.bookingsHint(report.bookedChat)} info={<InfoTip label={t.moreInfo} text={t.bookingsInfo} />} />
       </div>
 
