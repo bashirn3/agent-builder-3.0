@@ -79,7 +79,6 @@ function RatePair({ title, daysLabel, bands, data, label, t }: {
 function View({ report, t }: { report: MeasureReport; t: Copy['measure'] }) {
   return (
     <>
-      <p className="k1-hint k1-measure__sync">{t.asOfSync(stamp(report.asof, 'Europe/Helsinki', 'FI'))}</p>
       {!report.ok_sync && <p className="k1-prod-note" role="note">{t.syncWarning}</p>}
       <div className="k1-stat-cards k1-stat-cards--three k1-measure__cards">
         <StatCard icon={<Users size={14} />} label={t.cleanedNatural} value={pct(report.cleaned)} hint={t.cleanedNaturalHint} info={<InfoTip label={t.moreInfo} text={t.cleanedNaturalInfo} />} />
@@ -106,7 +105,7 @@ function View({ report, t }: { report: MeasureReport; t: Copy['measure'] }) {
       <RatePair title={t.upcoming} daysLabel={t.daysToInspection} bands={UPCOMING} data={report.table} label={(band) => t.days(dash(band))} t={t} />
       <RatePair title={t.pastDue} daysLabel={t.daysPast} bands={PAST} data={report.past} label={dash} t={t} />
 
-      <p className="k1-hint">{t.updated(stamp(report.updated_at, 'Europe/London', 'UK'))}</p>
+      <p className="k1-hint">{t.asOfSync(stamp(report.asof, 'Europe/Helsinki', 'FI'))}</p>
     </>
   )
 }
