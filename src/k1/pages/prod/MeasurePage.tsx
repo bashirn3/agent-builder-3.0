@@ -88,10 +88,10 @@ function View({ report, t }: { report: MeasureReport; t: Copy['measure'] }) {
       </div>
 
       {report.series && report.series.length > 0 && (
-        <Card title={t.trendTitle} aside={<span className="k1-hint">{t.trendRange}</span>}>
-          <p className="k1-hint k1-measure__note">{t.trendNote}</p>
+        <Card title={t.trendTitle} aside={<span className="k1-measure__chart-head"><span className="k1-hint">{t.trendRange}</span><InfoTip label={t.moreInfo} text={t.trendNote} /></span>}>
           <AreaChart
             label={t.trendTitle}
+            domain={[30, 80]}
             x={report.series.map((point) => ({ key: point.day, label: fmtDay(point.day) }))}
             series={[
               { key: 'us', label: t.outreachGroup, color: '#2563eb', values: report.series.map((point) => point.us) },

@@ -30,7 +30,7 @@ export type AreaSeries = { key: string; label: string; color: string; values: nu
 
 // Chatbase "Chats started": smooth lines over fading fills, gridlines and no y axis. Several series overlay from
 // zero, largest drawn first so the smaller ones stay visible in front.
-export function AreaChart({ label, x: columns, series, share, footer, scale, format = fmtNum }: {
+export function AreaChart({ label, x: columns, series, share, footer, scale, format = fmtNum, domain }: {
   label: string
   x: Array<{ key: string; label: string }>
   series: AreaSeries[]
@@ -38,6 +38,7 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
   footer?: (index: number) => ReactNode
   scale?: 'log'
   format?: (value: number) => string
+  domain?: [number, number]
 }) {
   const id = useId()
   const hover = useHover(columns.length)
@@ -47,7 +48,14 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
   const plot = (value: number) => scale === 'log' ? Math.log1p(Math.max(0, value)) : value
   const top = Math.max(scale === 'log' ? Math.log1p(1) : 1, ...series.flatMap((item) => item.values.map(plot))) * 1.15
   const xAt = (index: number) => single ? index * width : (index / (columns.length - 1)) * width
-  const y = (value: number) => height - (plot(value) / top) * height
+  const y = (value: number) => {
+    if (domain) {
+      const [lo, hi] = domain
+      const clamped = Math.min(hi, Math.max(lo, value))
+      return height - ((clamped - lo) / (hi - lo)) * height
+    }
+    return height - (plot(value) / top) * height
+  }
   const path = (values: number[]) => {
     const points = single ? [values[0], values[0]] : values
     const line = points.map((value, index) => {
