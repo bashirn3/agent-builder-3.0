@@ -17,6 +17,7 @@ export type MeasureReport = {
   already: number
   booked: number
   bookedChat: number
+  series?: Array<{ day: string; us: number; cleaned: number; booked: number }>
   table: Record<Band, { a: Pair; h: Pair }>
   past: Record<PastBand, { a: Pair; h: Pair }>
 }

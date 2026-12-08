@@ -30,13 +30,14 @@ export type AreaSeries = { key: string; label: string; color: string; values: nu
 
 // Chatbase "Chats started": smooth lines over fading fills, gridlines and no y axis. Several series overlay from
 // zero, largest drawn first so the smaller ones stay visible in front.
-export function AreaChart({ label, x: columns, series, share, footer, scale }: {
+export function AreaChart({ label, x: columns, series, share, footer, scale, format = fmtNum }: {
   label: string
   x: Array<{ key: string; label: string }>
   series: AreaSeries[]
   share?: boolean
   footer?: (index: number) => ReactNode
   scale?: 'log'
+  format?: (value: number) => string
 }) {
   const id = useId()
   const hover = useHover(columns.length)
@@ -97,11 +98,11 @@ export function AreaChart({ label, x: columns, series, share, footer, scale }: {
             <span className={`k1-chart__tip${left(at) > 60 ? ' is-left' : ''}`} style={{ left: `${left(at)}%` }}>
               <small>{columns[at].label}</small>
               {series.length === 1
-                ? <strong>{fmtNum(series[0].values[at] ?? 0)}</strong>
+                ? <strong>{format(series[0].values[at] ?? 0)}</strong>
                 : series.map((item) => (
                   <span key={item.key}>
                     <i style={{ background: item.color }} />{item.label}
-                    <b>{fmtNum(item.values[at] ?? 0)}{share && atTotal > 0 && <em> · {Math.round(((item.values[at] ?? 0) / atTotal) * 100)}&nbsp;%</em>}</b>
+                    <b>{format(item.values[at] ?? 0)}{share && atTotal > 0 && <em> · {Math.round(((item.values[at] ?? 0) / atTotal) * 100)}&nbsp;%</em>}</b>
                   </span>
                 ))}
               {footer?.(at)}

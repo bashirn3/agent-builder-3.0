@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { fetchMeasure, type Band, type MeasureReport, type Pair, type PastBand } from '../../data/measureApi'
 import { locale, useCopy, type Copy } from '../../i18n'
 import { Check, Info, MessageCircle, Users } from '../../ui/icons'
-import { RankTable, StatCard, type RankRow } from './charts'
-import { Card, CardsSkeleton, ErrorState, fmtNum, RefreshButton, useProdData } from './shared'
+import { AreaChart, RankTable, StatCard, type RankRow } from './charts'
+import { Card, CardsSkeleton, ErrorState, fmtDay, fmtNum, RefreshButton, useProdData } from './shared'
 
 const UPCOMING: Band[] = ['0-7', '7-14', '14-21', '21-30']
 const PAST: PastBand[] = ['1-7', '8-14', '15-21', '22-30', '31-40']
@@ -86,6 +86,22 @@ function View({ report, t }: { report: MeasureReport; t: Copy['measure'] }) {
         <StatCard icon={<Check size={14} />} label={t.outreachGroup} value={pct(report.us)} info={<InfoTip label={t.moreInfo} text={t.outreachGroupInfo} />} />
         <StatCard icon={<MessageCircle size={14} />} label={t.bookings} value={fmtNum(report.booked)} hint={t.bookingsHint(report.bookedChat)} info={<InfoTip label={t.moreInfo} text={t.bookingsInfo} />} />
       </div>
+
+      {report.series && report.series.length > 0 && (
+        <Card title={t.trendTitle} aside={<span className="k1-hint">{t.trendRange}</span>}>
+          <p className="k1-hint k1-measure__note">{t.trendNote}</p>
+          <AreaChart
+            label={t.trendTitle}
+            x={report.series.map((point) => ({ key: point.day, label: fmtDay(point.day) }))}
+            series={[
+              { key: 'us', label: t.outreachGroup, color: '#2563eb', values: report.series.map((point) => point.us) },
+              { key: 'cleaned', label: t.cleanedNatural, color: '#94a3b8', values: report.series.map((point) => point.cleaned) },
+            ]}
+            format={pct}
+            footer={(index) => <small>{t.trendBookings(fmtNum(report.series![index].booked))}</small>}
+          />
+        </Card>
+      )}
 
       <RatePair title={t.upcoming} daysLabel={t.daysToInspection} bands={UPCOMING} data={report.table} label={(band) => t.days(dash(band))} t={t} />
       <RatePair title={t.pastDue} daysLabel={t.daysPast} bands={PAST} data={report.past} label={dash} t={t} />
