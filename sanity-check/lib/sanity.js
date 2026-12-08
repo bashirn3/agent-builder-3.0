@@ -65,12 +65,8 @@ function usMember(row) {
   return dayDiff(row.deadline, row.firstSeen) < 31
 }
 
-// A chat booking counts the same as leaving the list: either way the customer has booked.
 function usExposure(row, asof) {
-  const events = []
-  if (row.leftAt && row.leftAt > row.sentAt && row.leftAt <= asof) events.push(row.leftAt)
-  if (row.bookedAt && row.bookedAt >= row.sentAt && row.bookedAt <= asof) events.push(row.bookedAt)
-  if (events.length) return [(Math.min(...events) - row.sentAt) / 86400000, true]
+  if (row.leftAt && row.leftAt > row.sentAt && row.leftAt <= asof) return [(row.leftAt - row.sentAt) / 86400000, true]
   return [(asof - row.sentAt) / 86400000, false]
 }
 
