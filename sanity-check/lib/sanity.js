@@ -185,8 +185,16 @@ export function buildReport(sync, leadRows, sendRows) {
   const checkDay = mainDays.length ? addDays(mainDays[mainDays.length - 1].day, 7) : null
 
   const booked = rows.filter((row) => !row.holdout && row.sentAt && (row.leftOn || chatBooked(row))).length
+  const firstSendDay = rows.reduce((min, row) => {
+    if (!usMember(row)) return min
+    const d = helsinkiDay(row.sentAt)
+    return !min || d < min ? d : min
+  }, null)
+  const minDay = addDays(FREEZE, 1)
+  const startDay = firstSendDay && firstSendDay <= hel ? (firstSendDay < minDay ? minDay : firstSendDay) : addDays(hel, -6)
+  const spanDays = Math.max(0, dayDiff(hel, startDay))
   const series = []
-  for (let offset = 6; offset >= 0; offset -= 1) {
+  for (let offset = spanDays; offset >= 0; offset -= 1) {
     const day = addDays(hel, -offset)
     const at = offset === 0 ? asof : new Date(`${day}T21:59:59Z`)
     const u = offset === 0 ? us.total : compound(rows, (row) => usMember(row) && row.sentAt <= at, (row) => dayDiff(row.deadline, row.firstSeen), usExposure, at).total
