@@ -65,8 +65,12 @@ function usMember(row) {
   return dayDiff(row.deadline, row.firstSeen) < 31
 }
 
+// A chat booking counts the same as leaving the list: either way the customer has booked.
 function usExposure(row, asof) {
-  if (row.leftAt && row.leftAt > row.sentAt && row.leftAt <= asof) return [(row.leftAt - row.sentAt) / 86400000, true]
+  const events = []
+  if (row.leftAt && row.leftAt > row.sentAt && row.leftAt <= asof) events.push(row.leftAt)
+  if (row.bookedAt && row.bookedAt >= row.sentAt && row.bookedAt <= asof) events.push(row.bookedAt)
+  if (events.length) return [(Math.min(...events) - row.sentAt) / 86400000, true]
   return [(asof - row.sentAt) / 86400000, false]
 }
 
@@ -128,6 +132,7 @@ export function buildReport(sync, leadRows, sendRows) {
     }
   })
 
+  const chatBooked = (row) => Boolean(row.bookedAt && row.bookedAt <= asof)
   const us = compound(rows, usMember, (row) => dayDiff(row.deadline, row.firstSeen), usExposure, asof)
   const cleaned = compound(rows, naturalMember, (row) => dayDiff(row.deadline, FREEZE), cleanedExposure, asof)
   const already = rows.filter((row) => naturalMember(row) && naturalExposure(row, asof)[1] && row.sentAt).length
@@ -136,7 +141,7 @@ export function buildReport(sync, leadRows, sendRows) {
   for (const row of rows) {
     if (!row.firstSeen || !row.deadline) continue
     const band = bandOf(dayDiff(row.deadline, row.firstSeen))
-    const back = Boolean(row.leftOn)
+    const back = Boolean(row.leftOn) || (!row.holdout && chatBooked(row))
     const messaged = Boolean(row.sentAt) && !row.holdout
     const hold = row.holdout && !row.sentAt
     if (messaged) bump(table[band].m, back)
@@ -171,7 +176,7 @@ export function buildReport(sync, leadRows, sendRows) {
     if (!slot) continue
     const bucket = past[slot[0]]
     bucket.all += 1
-    const back = Boolean(row.leftOn)
+    const back = Boolean(row.leftOn) || (!row.holdout && chatBooked(row))
     if (!row.holdout) bump(bucket.a, back), bump(pastAll.a, back)
     else if (row.holdout && !row.sentAt) bump(bucket.h, back), bump(pastAll.h, back)
   }
@@ -216,6 +221,8 @@ export function buildReport(sync, leadRows, sendRows) {
     holdout: { days: Math.floor((asof - ANCHOR) / 86400000), hours: Math.floor(((asof - ANCHOR) / 3600000) % 24) },
     bookings,
     bookedLeft: bookings.filter((row) => row.left).length,
+    booked: rows.filter((row) => !row.holdout && row.sentAt && (row.leftOn || chatBooked(row))).length,
+    bookedChat: bookings.length,
   }
 }
 
