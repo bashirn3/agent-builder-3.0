@@ -82,8 +82,8 @@ function View({ report, t }: { report: MeasureReport; t: Copy['measure'] }) {
       <p className="k1-hint k1-measure__sync">{t.asOfSync(stamp(report.asof, 'Europe/Helsinki', 'FI'))}</p>
       {!report.ok_sync && <p className="k1-prod-note" role="note">{t.syncWarning}</p>}
       <div className="k1-stat-cards k1-stat-cards--three k1-measure__cards">
-        <StatCard icon={<Users size={14} />} label={t.cleanedNatural} value={pct(report.cleaned)} info={<InfoTip label={t.moreInfo} text={t.cleanedNaturalInfo} />} />
-        <StatCard icon={<Check size={14} />} label={t.outreachGroup} value={pct(report.us)} info={<InfoTip label={t.moreInfo} text={t.outreachGroupInfo} />} />
+        <StatCard icon={<Users size={14} />} label={t.cleanedNatural} value={pct(report.cleaned)} hint={t.cleanedNaturalHint} info={<InfoTip label={t.moreInfo} text={t.cleanedNaturalInfo} />} />
+        <StatCard icon={<Check size={14} />} label={t.outreachGroup} value={pct(report.us)} hint={t.outreachGroupHint} info={<InfoTip label={t.moreInfo} text={t.outreachGroupInfo} />} />
         <StatCard icon={<MessageCircle size={14} />} label={t.bookings} value={fmtNum(report.booked)} hint={t.bookingsHint(report.bookedChat)} info={<InfoTip label={t.moreInfo} text={t.bookingsInfo} />} />
       </div>
 
