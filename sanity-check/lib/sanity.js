@@ -184,6 +184,17 @@ export function buildReport(sync, leadRows, sendRows) {
   const mainDays = sends.filter((row) => row.count === peak)
   const checkDay = mainDays.length ? addDays(mainDays[mainDays.length - 1].day, 7) : null
 
+  const booked = rows.filter((row) => !row.holdout && row.sentAt && (row.leftOn || chatBooked(row))).length
+  const series = []
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const day = addDays(hel, -offset)
+    const at = offset === 0 ? asof : new Date(`${day}T21:59:59Z`)
+    const u = offset === 0 ? us.total : compound(rows, (row) => usMember(row) && row.sentAt <= at, (row) => dayDiff(row.deadline, row.firstSeen), usExposure, at).total
+    const c = offset === 0 ? cleaned.total : compound(rows, naturalMember, (row) => dayDiff(row.deadline, FREEZE), cleanedExposure, at).total
+    const b = offset === 0 ? booked : rows.filter((row) => !row.holdout && row.sentAt && row.sentAt <= at && ((row.leftAt && row.leftAt <= at) || (row.bookedAt && row.bookedAt <= at))).length
+    series.push({ day, us: u, cleaned: c, booked: b })
+  }
+
   const bookings = rows
     .filter((row) => row.bookedAt && row.bookedAt <= asof)
     .sort((a, b) => b.bookedAt - a.bookedAt)
@@ -217,8 +228,9 @@ export function buildReport(sync, leadRows, sendRows) {
     holdout: { days: Math.floor((asof - ANCHOR) / 86400000), hours: Math.floor(((asof - ANCHOR) / 3600000) % 24) },
     bookings,
     bookedLeft: bookings.filter((row) => row.left).length,
-    booked: rows.filter((row) => !row.holdout && row.sentAt && (row.leftOn || chatBooked(row))).length,
+    booked,
     bookedChat: bookings.length,
+    series,
   }
 }
 
