@@ -1476,25 +1476,14 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
 
 /* Measure: assigned versus hold-out, in the Analytics layout */
 .k1-measure__sync { margin: 0; }
-.k1-measure__cell { min-width: 190px; }
-.k1-measure__cell > span:first-child { display: block; line-height: 20px; padding-top: 6px; }
-.k1-measure__bar { display: block; height: 4px; margin: 4px 0 6px; border-radius: 999px; background: var(--k1-line-soft); overflow: hidden; }
-.k1-measure__fill { display: block; height: 100%; border-radius: inherit; }
-.k1-measure__fill--assigned { background: #2563eb; }
-.k1-measure__fill--holdout { background: #a1a1aa; }
-.k1-measure__table tbody tr { cursor: default; }
-.k1-measure__table tbody tr:hover { background: transparent; }
-.k1-measure__table tbody th { font-weight: 500; }
-.k1-measure__table tbody th, .k1-measure__table tbody td { height: 52px; }
+.k1-measure__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
 .k1-measure__cards .k1-stat-card__label { white-space: normal; }
-@media (max-width: 640px) {
-  .k1-measure__cell { min-width: 0; }
-  .k1-measure__table td, .k1-measure__table th { white-space: normal; }
-  .k1-measure__table tbody th { width: 64px; }
-  .k1-measure__key { gap: 10px; white-space: nowrap; }
-  .k1-measure__table td { font-size: 13px; }
+.k1-rank--grey .k1-rank__bar span { background: #a1a1aa; }
+.k1-stat-card { position: relative; }
+.k1-stat-card__info { position: absolute; top: 8px; right: 8px; }
+.k1-info { position: relative; display: inline-flex; }
+.k1-info__btn { width: 28px; height: 28px; color: var(--k1-muted); }
+.k1-info__tip { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; width: 280px; max-width: calc(100vw - 48px); padding: 10px 12px; border: 1px solid var(--k1-line); border-radius: var(--k1-r-md, 10px); background: var(--k1-surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); font-size: 13px; line-height: 19px; font-weight: 400; color: var(--k1-ink-2); text-align: left; }
+@media (max-width: 760px) {
+  .k1-measure__pair { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 }
-.k1-measure__key { display: inline-flex; gap: 14px; font-size: 12.5px; color: var(--k1-muted); }
-.k1-measure__key span { display: inline-flex; align-items: center; gap: 6px; }
-.k1-measure__key .k1-measure__fill { width: 8px; height: 8px; border-radius: 999px; }
-.k1-tag--ok { background: var(--k1-success-bg); border-color: #bbf7d0; color: #15803d; }

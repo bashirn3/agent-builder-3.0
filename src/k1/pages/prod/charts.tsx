@@ -3,9 +3,10 @@ import { fmtNum } from './shared'
 
 const BLUES = ['#1d4ed8', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe']
 
-export function StatCard({ icon, label, value, hint }: { icon?: ReactNode; label: string; value: ReactNode; hint?: ReactNode }) {
+export function StatCard({ icon, label, value, hint, info }: { icon?: ReactNode; label: string; value: ReactNode; hint?: ReactNode; info?: ReactNode }) {
   return (
     <div className="k1-stat-card">
+      {info && <span className="k1-stat-card__info">{info}</span>}
       <span className="k1-stat-card__label">{icon}{label}</span>
       <strong className="k1-stat-card__value">{value}</strong>
       {hint && <small className="k1-stat-card__hint">{hint}</small>}
@@ -173,9 +174,9 @@ export function BarChart({ label, x: columns, series, share }: { label: string; 
 export type RankRow = { key: string; label: ReactNode; value: ReactNode; detail?: ReactNode; share: number }
 
 // Chatbase "Chats by country": label and value on one line, a thin blue bar underneath.
-export function RankTable({ head, rows }: { head: [string, string]; rows: RankRow[] }) {
+export function RankTable({ head, rows, tone }: { head: [string, string]; rows: RankRow[]; tone?: 'grey' }) {
   return (
-    <div className="k1-rank" role="table">
+    <div className={`k1-rank${tone ? ` k1-rank--${tone}` : ''}`} role="table">
       <div className="k1-rank__head" role="row">
         <span role="columnheader">{head[0]}</span>
         <span role="columnheader">{head[1]}</span>

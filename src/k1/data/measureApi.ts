@@ -15,9 +15,10 @@ export type MeasureReport = {
   us: number
   cleaned: number
   already: number
+  booked: number
+  bookedChat: number
   table: Record<Band, { a: Pair; h: Pair }>
   past: Record<PastBand, { a: Pair; h: Pair }>
-  bookings: Array<{ at: string; band: Band | null; messaged: boolean; left: boolean }>
 }
 
 export async function fetchMeasure(signal?: AbortSignal): Promise<MeasureReport> {
