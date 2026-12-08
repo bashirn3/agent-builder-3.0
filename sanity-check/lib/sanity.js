@@ -160,8 +160,8 @@ export function buildReport(sync, leadRows, sendRows) {
     early.h[1] += table[band].h[1]
   }
 
-  const past = Object.fromEntries(PAST.map(([name]) => [name, { m: [0, 0], h: [0, 0], all: 0 }]))
-  const pastAll = { m: [0, 0], h: [0, 0], all: 0 }
+  const past = Object.fromEntries(PAST.map(([name]) => [name, { a: [0, 0], h: [0, 0], all: 0 }]))
+  const pastAll = { a: [0, 0], h: [0, 0], all: 0 }
   for (const row of rows) {
     if (!row.deadline) continue
     const pastDays = dayDiff(hel, row.deadline)
@@ -172,7 +172,7 @@ export function buildReport(sync, leadRows, sendRows) {
     const bucket = past[slot[0]]
     bucket.all += 1
     const back = Boolean(row.leftOn)
-    if (row.sentAt && !row.holdout) bump(bucket.m, back), bump(pastAll.m, back)
+    if (!row.holdout) bump(bucket.a, back), bump(pastAll.a, back)
     else if (row.holdout && !row.sentAt) bump(bucket.h, back), bump(pastAll.h, back)
   }
 

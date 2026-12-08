@@ -41,11 +41,11 @@ export function renderPage(report) {
   const refreshed = stamp(new Date().toISOString())
   const syncNote = report.ok ? '' : '<p class="muted">The latest lead sync did not finish cleanly, so treat this copy carefully.</p>'
   const upcoming = BANDS.map(([key, label]) => [label, plain(report.table[key], 'a'), plain(report.table[key], 'h')])
-  const past = PAST.map(([key, label]) => [label, plain(report.past[key], 'm'), plain(report.past[key], 'h')])
+  const past = PAST.map(([key, label]) => [label, plain(report.past[key], 'a'), plain(report.past[key], 'h')])
   const bookings = report.bookings.map((row) => [
     stamp(row.at),
     row.band ? `${row.band.replace('-', '–')} days` : '—',
-    row.messaged ? 'Messaged' : 'Not messaged',
+    'Assigned',
     row.left ? 'Also left the list' : 'Still a chat booking',
   ])
   return `<!doctype html>
@@ -74,7 +74,7 @@ export function renderPage(report) {
 <body>
 <main>
   <h1>Sanity check</h1>
-  <p class="lead">Cleaned natural ${esc(pct(report.cleaned))}, messaged group ${esc(pct(report.us))}</p>
+  <p class="lead">Cleaned natural ${esc(pct(report.cleaned))}, assigned group ${esc(pct(report.us))}</p>
   <p>As of the lead sync at ${esc(stamp(report.asof, 'Europe/Helsinki', 'FI'))}.</p>
   <p>${report.already} ${report.already === 1 ? 'person who left' : 'people who left'} in the published series had already been messaged.</p>
   ${syncNote}
@@ -83,7 +83,7 @@ export function renderPage(report) {
   ${table(['Days to inspection', 'Assigned', 'Hold-out'], upcoming)}
 
   <h2>Past due, up to 40 days after the due date</h2>
-  ${table(['Days past the due date', 'Messaged', 'Hold-out'], past)}
+  ${table(['Days past the due date', 'Assigned', 'Hold-out'], past)}
 
   <h2>Chat bookings</h2>
   ${bookings.length ? table(['When', 'Band at first seen', 'Group', 'Status'], bookings) : '<p class="muted">No confirmed chat bookings yet.</p>'}
