@@ -184,6 +184,7 @@ export function Sidebar({ route, environment, onNavigate }: { route: Route; envi
       {production ? (
         <>
           {link({ page: 'optimise' }, route.page === 'optimise', <><Optimise size={16} />{t.nav.optimise}</>)}
+          {link({ page: 'measure' }, route.page === 'measure', <><Columns size={16} strokeWidth={1.75} />{t.nav.measure}</>)}
           {link({ page: 'control' }, route.page === 'control', <><Control size={16} />{t.nav.control}</>)}
         </>
       ) : (

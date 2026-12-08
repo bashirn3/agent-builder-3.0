@@ -15,13 +15,14 @@ export type Route =
   | { page: 'liveChats'; id: string | null }
   | { page: 'liveLeads' }
   | { page: 'optimise' }
+  | { page: 'measure' }
   | { page: 'control' }
   | { page: 'team' }
 
 export type Environment = 'staging' | 'production'
 
 const STAGING_PAGES: Route['page'][] = ['playground', 'chats', 'leads', 'compare', 'calendar', 'staging', 'openers']
-const PRODUCTION_PAGES: Route['page'][] = ['home', 'liveChats', 'liveLeads', 'optimise', 'control']
+const PRODUCTION_PAGES: Route['page'][] = ['home', 'liveChats', 'liveLeads', 'optimise', 'measure', 'control']
 
 const modeParam = (): Environment | null => {
   if (typeof window === 'undefined') return null
@@ -79,6 +80,7 @@ export function parse(hash: string): Route {
     case 'team': return { page: 'team' }
     case 'home': return { page: 'home' }
     case 'optimise': return { page: 'optimise' }
+    case 'measure': return { page: 'measure' }
     case 'control': return { page: 'control' }
     case 'calendar': return { page: 'calendar' }
     case 'staging': return { page: 'staging' }

@@ -1,0 +1,34 @@
+import { ProdError } from './prodApi'
+
+// The Measure tab reads the same report as the K1 sanity check site, so both always show the same figures.
+// The report holds aggregates only: no phones, plates or names.
+const MEASURE_URL = import.meta.env.VITE_K1_MEASURE_URL || 'https://k1-sanity-check.vercel.app/api/data'
+
+export type Pair = [number, number]
+export type Band = '0-7' | '7-14' | '14-21' | '21-30'
+export type PastBand = '1-7' | '8-14' | '15-21' | '22-30' | '31-40'
+
+export type MeasureReport = {
+  asof: string
+  updated_at: string
+  ok_sync: boolean
+  us: number
+  cleaned: number
+  already: number
+  table: Record<Band, { a: Pair; h: Pair }>
+  past: Record<PastBand, { a: Pair; h: Pair }>
+  bookings: Array<{ at: string; band: Band | null; messaged: boolean; left: boolean }>
+}
+
+export async function fetchMeasure(signal?: AbortSignal): Promise<MeasureReport> {
+  let response: Response
+  try {
+    response = await fetch(MEASURE_URL, { signal })
+  } catch (error) {
+    if (signal?.aborted) throw error
+    throw new ProdError('network_failed')
+  }
+  const data = await response.json().catch(() => null) as (MeasureReport & { ok?: boolean; error?: string }) | null
+  if (!response.ok || !data || data.ok === false || !data.table) throw new ProdError(data?.error ?? 'data_unavailable', response.status)
+  return data
+}

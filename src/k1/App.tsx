@@ -9,6 +9,7 @@ import { ConversationsPage } from './pages/prod/ConversationsPage'
 import { ControlPage } from './pages/prod/ControlPage'
 import { HomePage } from './pages/prod/HomePage'
 import { LiveLeadsPage } from './pages/prod/LiveLeadsPage'
+import { MeasurePage } from './pages/prod/MeasurePage'
 import { OptimisePage } from './pages/prod/OptimisePage'
 import { LeadsPage } from './pages/LeadsPage'
 import { PlaygroundPage } from './pages/PlaygroundPage'
@@ -32,7 +33,7 @@ function Workspace({ compact }: { compact: boolean }) {
   const [filters, setFilters] = useState<ChatFilters>(EMPTY_CHAT_FILTERS)
 
   const t = useCopy()
-  const titles: Record<string, string> = { playground: t.nav.playground, compare: t.nav.compare, chats: t.nav.testChats, leads: t.nav.leads, calendar: t.nav.calendar, staging: t.nav.staging, openers: t.nav.openers, home: t.nav.homePage, liveChats: t.nav.conversations, liveLeads: t.nav.leads, optimise: t.nav.optimise, control: t.nav.control, team: t.nav.team }
+  const titles: Record<string, string> = { playground: t.nav.playground, compare: t.nav.compare, chats: t.nav.testChats, leads: t.nav.leads, calendar: t.nav.calendar, staging: t.nav.staging, openers: t.nav.openers, home: t.nav.homePage, liveChats: t.nav.conversations, liveLeads: t.nav.leads, optimise: t.nav.optimise, measure: t.nav.measure, control: t.nav.control, team: t.nav.team }
   useEffect(() => {
     document.title = `${titles[route.page] ?? 'A-Katsastus'} · A-Katsastus`
   }, [route.page, t])
@@ -49,6 +50,7 @@ function Workspace({ compact }: { compact: boolean }) {
   else if (route.page === 'liveChats') page = <ConversationsPage id={route.id} compact={compact} notify={push} />
   else if (route.page === 'liveLeads') page = <LiveLeadsPage compact={compact} />
   else if (route.page === 'optimise') page = <OptimisePage notify={push} />
+  else if (route.page === 'measure') page = <MeasurePage />
   else if (route.page === 'control') page = <ControlPage notify={push} />
   else if (route.page === 'team') page = <TeamPage notify={push} />
 
