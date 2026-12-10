@@ -235,6 +235,7 @@ const counts = (items: ConversationItem[]) => ({
   left_list: items.filter((item) => item.status === 'left_list').length,
   left_quiet: 0,
   stopped: items.filter((item) => item.status === 'stopped').length,
+  closed: items.filter((item) => item.status === 'closed').length,
   refused_gone: refused(items, 'refused_gone'),
   refused_not_theirs: refused(items, 'refused_not_theirs'),
   refused_elsewhere: refused(items, 'refused_elsewhere'),

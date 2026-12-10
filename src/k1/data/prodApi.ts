@@ -24,7 +24,7 @@ export type WhatsAppReach = {
   share_unreachable: number | null
 }
 export type ConversationStatus = 'open' | 'no_answer' | 'booked' | 'left_list' | 'stopped' | 'closed'
-export type ConversationFilter = 'all' | 'open' | 'no_answer' | 'booked' | 'left_list' | 'left_quiet' | 'stopped' | 'refused_gone' | 'refused_not_theirs' | 'refused_elsewhere' | 'refused_not_now'
+export type ConversationFilter = 'all' | 'open' | 'no_answer' | 'booked' | 'left_list' | 'left_quiet' | 'stopped' | 'closed' | 'refused_gone' | 'refused_not_theirs' | 'refused_elsewhere' | 'refused_not_now'
 export type LeadStatus = 'waiting' | 'in_sequence' | 'replied' | 'booked' | 'left_list' | 'stopped' | 'failed' | 'holdout' | 'closed'
 export type Range = 'week' | 'month' | 'all'
 
@@ -63,6 +63,8 @@ export type ConversationItem = {
   last_message_at: string
   last_from: 'customer' | 'bot' | string
   waiting_since: string | null
+  outcome?: string | null
+  reason_group?: string | null
 }
 
 export type ConversationList = { counts: Record<ConversationFilter, number>; items: ConversationItem[]; next_cursor: string | null }

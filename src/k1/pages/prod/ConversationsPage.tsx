@@ -11,7 +11,7 @@ import { outreachReply, stagingParts, whatsappRuns } from '../../data/stagingVie
 import { WaGlyph } from '../../ui/WaGlyph'
 import { canSeeCoverage, DeliveryTag, EmptyState, PreviewNote, ErrorState, fmtClock, fmtDay, fmtNum, fmtTime, RefreshButton, StatusTag, stepLabel, useDebounced, useProdData } from './shared'
 
-const FILTERS: ConversationFilter[] = ['all', 'open', 'no_answer', 'booked', 'left_list', 'left_quiet', 'stopped', 'refused_gone', 'refused_elsewhere', 'refused_not_now']
+const FILTERS: ConversationFilter[] = ['all', 'open', 'no_answer', 'booked', 'left_list', 'left_quiet', 'stopped', 'closed', 'refused_gone', 'refused_elsewhere', 'refused_not_now']
 const PAGE = 50
 
 const readFilter = (): ConversationFilter => {
@@ -110,6 +110,9 @@ export function ConversationsPage({ id, compact, notify }: {
                 <span className="k1-card__sub">{[item.plate, item.station].filter(Boolean).join(' · ')}</span>
                 <span className="k1-card__tags">
                   <StatusTag status={item.status} />
+                  {item.status === 'closed' && item.reason_group && (
+                    <span className="k1-vtag is-muted">{t.prod.reasonGroups[item.reason_group] ?? item.reason_group}</span>
+                  )}
                   <span className="k1-vtag is-muted">{item.language.toUpperCase()}</span>
                 </span>
               </a>
@@ -169,6 +172,9 @@ function Chat({ detail, showLeft }: { detail: ConversationDetail; showLeft: bool
     <div className="k1-thread k1-prod-thread">
       <p className="k1-thread__version">
         <StatusTag status={detail.conversation.status} />
+        {detail.conversation.status === 'closed' && detail.conversation.reason_group && (
+          <span className="k1-vtag is-muted">{t.prod.reasonGroups[detail.conversation.reason_group] ?? detail.conversation.reason_group}</span>
+        )}
         <span>{detail.customer.plate} · {detail.customer.station}</span>
         <span>{t.prod.zone}</span>
       </p>
