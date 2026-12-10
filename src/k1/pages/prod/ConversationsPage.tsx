@@ -11,12 +11,12 @@ import { outreachReply, stagingParts, whatsappRuns } from '../../data/stagingVie
 import { WaGlyph } from '../../ui/WaGlyph'
 import { canSeeCoverage, DeliveryTag, EmptyState, PreviewNote, ErrorState, fmtClock, fmtDay, fmtNum, fmtTime, RefreshButton, StatusTag, stepLabel, useDebounced, useProdData } from './shared'
 
-const FILTERS: ConversationFilter[] = ['all', 'open', 'no_answer', 'booked', 'left_list', 'left_quiet', 'stopped', 'refused_gone', 'refused_not_theirs', 'refused_elsewhere', 'refused_not_now']
+const FILTERS: ConversationFilter[] = ['all', 'open', 'no_answer', 'booked', 'left_list', 'left_quiet', 'stopped', 'refused_gone', 'refused_elsewhere', 'refused_not_now']
 const PAGE = 50
 
 const readFilter = (): ConversationFilter => {
   const raw = hashQuery().get('filter')
-  const value = raw === 'needs_reply' ? 'open' : raw
+  const value = raw === 'needs_reply' ? 'open' : raw === 'refused_not_theirs' ? 'refused_gone' : raw
   return FILTERS.includes(value as ConversationFilter) ? value as ConversationFilter : 'all'
 }
 
@@ -35,7 +35,19 @@ export function ConversationsPage({ id, compact, notify }: {
   const [limit, setLimit] = useState(PAGE)
   const [tab, setTab] = useState<'chat' | 'details'>('chat')
 
-  const list = useProdData((signal) => prodApi.conversations({ filter, search, limit }, signal), [filter, search, limit], true)
+  const list = useProdData(async (signal) => {
+    if (filter !== 'refused_gone') return prodApi.conversations({ filter, search, limit }, signal)
+    const [gone, notTheirs] = await Promise.all([
+      prodApi.conversations({ filter: 'refused_gone', search, limit }, signal),
+      prodApi.conversations({ filter: 'refused_not_theirs', search, limit }, signal),
+    ])
+    const seen = new Set<string>()
+    const merged = [...gone.items, ...notTheirs.items]
+      .filter((item) => { if (seen.has(item.id)) return false; seen.add(item.id); return true })
+      .sort((a, b) => (b.last_message_at ?? '').localeCompare(a.last_message_at ?? ''))
+      .slice(0, limit)
+    return { ...gone, items: merged, next_cursor: gone.next_cursor ?? notTheirs.next_cursor }
+  }, [filter, search, limit], true)
   const detail = useProdData((signal) => id ? prodApi.conversation(id, signal) : Promise.resolve(null), [id], true)
 
   const pickFilter = (next: ConversationFilter) => {
@@ -55,7 +67,7 @@ export function ConversationsPage({ id, compact, notify }: {
             align="end"
             items={FILTERS.map((value) => ({
               label: p.filters[value],
-              hint: list.data ? fmtNum(list.data.counts[value] ?? 0) : undefined,
+              hint: list.data ? fmtNum(value === 'refused_gone' ? (list.data.counts.refused_gone ?? 0) + (list.data.counts.refused_not_theirs ?? 0) : (list.data.counts[value] ?? 0)) : undefined,
               heading: value === 'refused_gone' ? p.refusalHeading : undefined,
               icon: <span className="k1-menu__check">{filter === value && <Check size={14} />}</span>,
               onSelect: () => pickFilter(value),
@@ -78,7 +90,7 @@ export function ConversationsPage({ id, compact, notify }: {
       {filter !== 'all' && (
         <div className="k1-chips"><div className="k1-chips__row">
           <span className="k1-chip">
-            {p.filters[filter]}{list.data ? ` · ${fmtNum(list.data.counts[filter] ?? 0)}` : ''}
+            {p.filters[filter]}{list.data ? ` · ${fmtNum(filter === 'refused_gone' ? (list.data.counts.refused_gone ?? 0) + (list.data.counts.refused_not_theirs ?? 0) : (list.data.counts[filter] ?? 0))}` : ''}
             <button type="button" aria-label={`${p.clearAll}: ${p.filters[filter]}`} onClick={() => pickFilter('all')}><X size={14} /></button>
           </span>
           <button type="button" className="k1-link k1-link--danger" onClick={() => pickFilter('all')}>{p.clearAll}</button>

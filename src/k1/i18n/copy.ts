@@ -781,7 +781,7 @@ export const en = {
     steps: { opener: 'First message', reminder_1: 'Day 14 reminder', reminder_2: 'Day 7 reminder', reminder_3: 'Past due reminder' },
     funnel: { sent: 'Sent', delivered: 'Delivered', reached: 'Reached', reachedOnWhatsapp: 'Reached on WhatsApp', reachedValue: (reached: string, sent: string, pct: number) => `${reached}/${sent} (${pct}%)`, read: 'Read', notOnWhatsapp: 'Not on WhatsApp', replied: 'Replied', booked: 'Booked', bookedInChat: 'Booked in chat', bookedThroughChat: 'Booked through chat', leftList: 'Left list', stops: 'Stops' },
     reasonNames: {
-      'not their vehicle': 'Not their vehicle',
+      'not their vehicle': 'No longer has the vehicle',
       'sold the vehicle': 'Sold the vehicle',
       'no longer owns it': 'No longer owns it',
       'no longer in use': 'No longer in use',
@@ -793,10 +793,10 @@ export const en = {
     } as Record<string, string>,
     reasonGroups: {
       'no longer has the vehicle': 'No longer has the vehicle',
-      'not their vehicle': 'Not their vehicle',
+      'not their vehicle': 'No longer has the vehicle',
       'inspected or booked elsewhere': 'Inspected or booked elsewhere',
       'not now or not needed': 'Not now or not needed',
-      'not in their name': 'Not their vehicle',
+      'not in their name': 'No longer has the vehicle',
       'sold the vehicle': 'No longer has the vehicle',
       'no longer owns it': 'No longer has the vehicle',
       'no longer in use': 'No longer has the vehicle',
@@ -1826,7 +1826,7 @@ export const fi: Copy = {
     steps: { opener: 'Ensimmäinen viesti', reminder_1: '14. päivän muistutus', reminder_2: '7. päivän muistutus', reminder_3: 'Erääntynyt muistutus' },
     funnel: { sent: 'Lähetetty', delivered: 'Toimitettu', reached: 'Tavoitettu', reachedOnWhatsapp: 'Tavoitettu WhatsAppissa', reachedValue: (reached: string, sent: string, pct: number) => `${reached}/${sent} (${pct} %)`, read: 'Luettu', notOnWhatsapp: 'Ei WhatsAppissa', replied: 'Vastasi', booked: 'Varattu', bookedInChat: 'Varattu chatissa', bookedThroughChat: 'Varattu chatin kautta', leftList: 'Poistui listalta', stops: 'Lopetukset' },
     reasonNames: {
-      'not their vehicle': 'Ei ole hänen autonsa',
+      'not their vehicle': 'Ei enää autoa',
       'sold the vehicle': 'Myi auton',
       'no longer owns it': 'Ei enää omista',
       'no longer in use': 'Ei enää käytössä',
@@ -1838,10 +1838,10 @@ export const fi: Copy = {
     } as Record<string, string>,
     reasonGroups: {
       'no longer has the vehicle': 'Ei enää autoa',
-      'not their vehicle': 'Ei ole hänen autonsa',
+      'not their vehicle': 'Ei enää autoa',
       'inspected or booked elsewhere': 'Katsastettu tai varattu muualla',
       'not now or not needed': 'Ei nyt tai ei tarvetta',
-      'not in their name': 'Ei ole hänen autonsa',
+      'not in their name': 'Ei enää autoa',
       'sold the vehicle': 'Ei enää autoa',
       'no longer owns it': 'Ei enää autoa',
       'no longer in use': 'Ei enää autoa',
