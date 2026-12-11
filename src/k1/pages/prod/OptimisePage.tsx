@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { isSample, prodApi, reminderSwitchedOff, type Performance, type Range, type Step, type Timing } from '../../data/prodApi'
+import { isSample, prodApi, reminderSwitchedOff, type HomeData, type Performance, type Range, type Step, type Timing } from '../../data/prodApi'
 import { useCopy } from '../../i18n'
 import { CalendarDays, Check, Copy, MessagesSquare, Optimise } from '../../ui/icons'
 import { BarChart, PieChart, RankTable, StatCard } from './charts'
@@ -63,11 +63,12 @@ export function OptimisePage({ notify }: { notify: Notify }) {
   const p = t.prod.optimise
   const [range, setRange] = useState<Range>('month')
   const { data, error, loading, refreshing, reload } = useProdData(async (signal) => {
-    const [performance, controls] = await Promise.all([
+    const [performance, controls, home] = await Promise.all([
       prodApi.performance(range, signal),
       prodApi.controls(signal).catch(() => null),
+      prodApi.home(undefined, signal).catch(() => null),
     ])
-    return { performance, timing: controls?.timing ?? null }
+    return { performance, timing: controls?.timing ?? null, byDeadline: home?.value.by_deadline ?? null }
   }, [range])
 
   const copyAll = () => {
@@ -90,15 +91,17 @@ export function OptimisePage({ notify }: { notify: Notify }) {
         </div>
       </ProdHead>
       {loading ? <CardsSkeleton /> : error && !data ? <ErrorState error={error} onRetry={reload} /> : data && (
-        data.performance.funnel.sent === 0 ? <EmptyState title={p.empty} body={p.emptyBody} /> : <Report data={data.performance} timing={data.timing} />
+        data.performance.funnel.sent === 0 ? <EmptyState title={p.empty} body={p.emptyBody} /> : <Report data={data.performance} timing={data.timing} byDeadline={data.byDeadline} />
       )}
     </div>
   )
 }
 
-function Report({ data, timing }: { data: Performance; timing: Timing | null }) {
+function Report({ data, timing, byDeadline }: { data: Performance; timing: Timing | null; byDeadline: HomeData['value']['by_deadline'] | null }) {
   const t = useCopy()
   const p = t.prod.optimise
+  const bookingRate = byDeadline ? byDeadline.rate : data.funnel.rate
+  const bookingHint = byDeadline ? t.prod.home.byDeadlineCount(fmtNum(byDeadline.booked), fmtNum(byDeadline.people)) : undefined
   const f = data.funnel
   const off = timing ? reminderSwitchedOff(timing) : new Set<Step>()
   const peopleSent = f.people_messaged ?? f.sent
@@ -117,7 +120,7 @@ function Report({ data, timing }: { data: Performance; timing: Timing | null }) 
       <div className={showUplift ? 'k1-stat-cards' : 'k1-stat-cards k1-stat-cards--three'}>
         <StatCard icon={<Check size={14} />} label={t.prod.funnel.reached} value={fmtNum(peopleReached)} />
         <StatCard icon={<MessagesSquare size={14} />} label={t.prod.funnel.replied} value={fmtNum(f.replied)} />
-        <StatCard icon={<CalendarDays size={14} />} label={p.rate} value={fmtRate(f.rate)} />
+        <StatCard icon={<CalendarDays size={14} />} label={t.prod.home.bookingRate} value={fmtRate(bookingRate)} hint={bookingHint} />
         {showUplift && <StatCard icon={<Optimise size={14} />} label={p.uplift} value={fmtUplift(f.uplift)} hint={p.upliftHint(fmtNum(f.holdout_converted), fmtNum(f.holdout))} />}
       </div>
 
