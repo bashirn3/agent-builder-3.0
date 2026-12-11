@@ -821,7 +821,7 @@ export const en = {
       lastWeeks: 'Last 8 weeks',
       bookingRate: 'Booking rate',
       bookingRateTip: 'Of customers we messaged whose inspection deadline has arrived, the share who booked after our message, from 30 days before deadline up to 21 days past the deadline.',
-      byDeadlineCount: (booked: string, people: string) => `${booked} of ${people} in outreach window`,
+      byDeadlineCount: (booked: string, people: string) => `${booked} of ${people} in window`,
       deadlineSplit: (before: string, after: string) => `Deadline split - Before ${before} / After ${after}`,
       rateHint: (converted: string, delivered: string) => `${converted} of ${delivered} reached customers`,
       leadsLeft: 'Leads left',
