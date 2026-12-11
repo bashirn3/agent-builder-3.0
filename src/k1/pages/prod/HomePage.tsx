@@ -4,7 +4,7 @@ import { locale, useCopy } from '../../i18n'
 import { href } from '../../routes'
 import { CalendarDays, Check, MessageCircle, MessagesSquare, Users } from '../../ui/icons'
 import { AreaChart, StatCard } from './charts'
-import { Card, CardsSkeleton, ErrorState, fmtDay, fmtNum, fmtRate, ProdHead, useProdData } from './shared'
+import { Card, CardsSkeleton, ErrorState, fmtDay, fmtNum, fmtRate, InfoTip, ProdHead, useProdData } from './shared'
 
 const RANGES: Range[] = ['week', 'month', 'all']
 
@@ -70,13 +70,25 @@ export function HomePage() {
           </Card>
 
           <div className="k1-prod-grid k1-prod-grid--two">
-            <Card title={p.bookingRate}>
-              <div className="k1-prod-figure">
-                <strong>{fmtRate(data.value.rate)}</strong>
-                <span>{p.deadlineSplit(fmtSplit(data.value.before_deadline, data.value.delivered_contacts), fmtSplit(data.value.after_deadline, data.value.delivered_contacts))}</span>
-              </div>
-              <span className="k1-rank__bar" aria-hidden="true"><span style={{ width: `${Math.min(1, data.value.rate ?? 0) * 100}%` }} /></span>
-              <p className="k1-hint">{p.rateHint(fmtNum(data.value.converted), fmtNum(data.value.delivered_contacts))}</p>
+            <Card title={p.bookingRate} aside={<InfoTip text={p.bookingRateTip} label={p.bookingRate} />}>
+              {(() => {
+                const byDeadline = data.value.by_deadline
+                const rate = byDeadline ? byDeadline.rate : data.value.rate
+                return (
+                  <>
+                    <div className="k1-prod-figure">
+                      <strong>{fmtRate(rate)}</strong>
+                      <span>
+                        {byDeadline
+                          ? p.byDeadlineCount(fmtNum(byDeadline.booked), fmtNum(byDeadline.people))
+                          : p.deadlineSplit(fmtSplit(data.value.before_deadline, data.value.delivered_contacts), fmtSplit(data.value.after_deadline, data.value.delivered_contacts))}
+                      </span>
+                    </div>
+                    <span className="k1-rank__bar" aria-hidden="true"><span style={{ width: `${Math.min(1, rate ?? 0) * 100}%` }} /></span>
+                    {!byDeadline && <p className="k1-hint">{p.rateHint(fmtNum(data.value.converted), fmtNum(data.value.delivered_contacts))}</p>}
+                  </>
+                )
+              })()}
             </Card>
 
             <Card title={p.leadsLeft} aside={<a className="k1-link" href={href({ page: 'liveLeads' })}>{p.seeLeads}</a>}>

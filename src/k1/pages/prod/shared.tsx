@@ -1,10 +1,10 @@
-import { ReactNode, useCallback, useEffect, useRef, useState, type DependencyList } from 'react'
+import { ReactNode, useCallback, useEffect, useId, useRef, useState, type DependencyList } from 'react'
 import { motion } from 'motion/react'
 import { ease } from '../../../lib/motion'
 import { ProdError, type ConversationStatus, type Delivery, type LeadStatus, type Step } from '../../data/prodApi'
 import { copy, locale, useCopy } from '../../i18n'
 import { href } from '../../routes'
-import { CalendarDays, RefreshCw } from '../../ui/icons'
+import { CalendarDays, Info, RefreshCw } from '../../ui/icons'
 import { Skeleton } from '../../ui/controls'
 import { SampleBadge } from '../SplitView'
 
@@ -170,6 +170,28 @@ export function CardsSkeleton({ cards = 4 }: { cards?: number }) {
         </div>
       ))}
     </div>
+  )
+}
+
+export function InfoTip({ text, label }: { text: string; label: string }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  const root = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false) }
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
+  }, [open])
+  return (
+    <span className="k1-info" ref={root} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button type="button" className="k1-icon-btn k1-info__btn" aria-label={label} aria-expanded={open} aria-describedby={open ? id : undefined} onClick={() => setOpen((value) => !value)}>
+        <Info size={15} />
+      </button>
+      {open && <span role="tooltip" id={id} className="k1-info__tip">{text}</span>}
+    </span>
   )
 }
 

@@ -1,9 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react'
 import { fetchMeasure, type Band, type MeasureReport, type Pair, type PastBand } from '../../data/measureApi'
 import { locale, useCopy, type Copy } from '../../i18n'
-import { CheckCheck, Info, MessageCircle, Users } from '../../ui/icons'
+import { CheckCheck, MessageCircle, Users } from '../../ui/icons'
 import { AreaChart, RankTable, StatCard, type RankRow } from './charts'
-import { Card, CardsSkeleton, ErrorState, fmtDay, fmtNum, RefreshButton, useProdData } from './shared'
+import { Card, CardsSkeleton, ErrorState, fmtDay, fmtNum, InfoTip, RefreshButton, useProdData } from './shared'
 
 const UPCOMING: Band[] = ['0-7', '7-14', '14-21', '21-30']
 const PAST: PastBand[] = ['1-7', '8-14', '15-21', '22-30', '31-40']
@@ -22,28 +21,6 @@ function stamp(iso: string, zone: string, label: string) {
   const clock = `${parts.hour}${parts.minute === '00' ? '' : `:${parts.minute}`}${String(parts.dayPeriod).replace(/\s/g, '').toLowerCase()}`
   const day = new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date).replace(',', '')
   return `${clock} ${label}, ${day}`
-}
-
-function InfoTip({ text, label }: { text: string; label: string }) {
-  const [open, setOpen] = useState(false)
-  const id = useId()
-  const root = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false) }
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
-    document.addEventListener('pointerdown', outside)
-    document.addEventListener('keydown', escape)
-    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
-  }, [open])
-  return (
-    <span className="k1-info" ref={root} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button type="button" className="k1-icon-btn k1-info__btn" aria-label={label} aria-expanded={open} aria-describedby={open ? id : undefined} onClick={() => setOpen((value) => !value)}>
-        <Info size={15} />
-      </button>
-      {open && <span role="tooltip" id={id} className="k1-info__tip">{text}</span>}
-    </span>
-  )
 }
 
 function rankRows(bands: string[], data: Record<string, { a: Pair; h: Pair }>, side: 'a' | 'h', label: (band: string) => string, t: Copy['measure']): RankRow[] {

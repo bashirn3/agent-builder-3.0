@@ -46,7 +46,14 @@ export type HomeData = {
     bookings_per_week: Array<{ week_start: string; booked: number; delivered?: number; reminded?: number }>
     bookings_per_day?: Array<{ day: string; booked: number; delivered?: number; reminded?: number }>
   }
-  value: { delivered_contacts: number; converted: number; rate: number | null; before_deadline?: number; after_deadline?: number }
+  value: {
+    delivered_contacts: number
+    converted: number
+    rate: number | null
+    before_deadline?: number
+    after_deadline?: number
+    by_deadline?: { booked: number; people: number; rate: number | null }
+  }
   leads_left: { in_window: number; window: { min_days: number; max_days: number } }
   whatsapp?: WhatsAppReach
 }
