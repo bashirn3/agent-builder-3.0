@@ -1268,7 +1268,7 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
 .k1-chart__tip em { font-style: normal; font-weight: 500; color: var(--k1-muted); }
 
 .k1-rank { display: grid; }
-.k1-rank-scroll { max-height: 216px; overflow-y: auto; padding-right: 4px; }
+.k1-rank-scroll { max-height: 216px; overflow-y: auto; margin-right: -10px; padding-right: 10px; }
 .k1-rank-scroll .k1-rank__head { position: sticky; top: 0; z-index: 1; background: var(--k1-surface); }
 .k1-rank-filter.k1-input { width: 170px; height: 30px; padding: 0 10px; font-size: 13px; }
 .k1-rank__head { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 3px solid var(--k1-line-soft); font-size: 13px; color: var(--k1-muted); }
@@ -1325,8 +1325,9 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
 .k1-prod-more { display: flex; justify-content: center; padding: 12px; }
 .k1-prod-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-top: 1px solid var(--k1-line-soft); }
 .k1-prod-pager__info { font-size: 12.5px; color: var(--k1-muted); font-variant-numeric: tabular-nums; }
-.k1-set__filter { padding: 12px 24px 0; }
-.k1-set__stations { max-height: 480px; overflow-y: auto; }
+.k1-set__filter { padding: 0 0 4px; }
+.k1-set__stations { max-height: 480px; overflow-y: auto; margin-right: -14px; padding-right: 14px; }
+.k1-set__stations > .k1-set__row:first-child { padding-top: 12px; }
 .k1-set__new { margin-left: 8px; background: #eff6ff; color: #1d4ed8; font-weight: 500; }
 .k1-prod-list .k1-card__tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
 .k1-prod-thread .k1-msg { position: relative; }
