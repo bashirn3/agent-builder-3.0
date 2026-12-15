@@ -123,7 +123,7 @@ export type Performance = {
   reasons: Array<{ label: string; count: number }>
 }
 
-export type StationControl = { id: number; name: string; first_messages_on: boolean; reminders_on: boolean }
+export type StationControl = { id: number; name: string; first_messages_on: boolean; reminders_on: boolean; new?: boolean; since?: string }
 export type Timing = { reminder_1_days_before: number; reminder_2_days_before: number; reminder_3_days_after: number; gap_after_opener_days: number; gap_between_days: number }
 
 // The 14-day reminder is off when it shares a day with the 7-day one, so the planner never sends it.

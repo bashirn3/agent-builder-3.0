@@ -133,17 +133,19 @@ function Report({ data, timing, byDeadline }: { data: Performance; timing: Timin
             rows={funnel}
           />
         </Card>
-        <Card title={p.byStation}>
-          <RankTable
-            head={[p.station, p.rate]}
-            rows={data.by_station.map((row) => ({
-              key: row.station,
-              label: row.station,
-              detail: p.ofDelivered(fmtNum(row.converted), fmtNum(row.delivered)),
-              value: fmtRate(row.rate),
-              share: (row.rate ?? 0) / bestRate,
-            }))}
-          />
+        <Card title={p.byStation} aside={<span className="k1-hint">{fmtNum(data.by_station.length)}</span>}>
+          <div className="k1-rank-scroll">
+            <RankTable
+              head={[p.station, p.rate]}
+              rows={data.by_station.map((row) => ({
+                key: row.station,
+                label: row.station,
+                detail: p.ofDelivered(fmtNum(row.converted), fmtNum(row.delivered)),
+                value: fmtRate(row.rate),
+                share: (row.rate ?? 0) / bestRate,
+              }))}
+            />
+          </div>
         </Card>
       </div>
 
@@ -177,7 +179,7 @@ function Report({ data, timing, byDeadline }: { data: Performance; timing: Timin
       <SendHours data={data} />
 
       <Card title={p.matrix}>
-        <div className="k1-prod-scroll">
+        <div className="k1-prod-scroll k1-prod-scroll--tall">
           <table className="k1-table k1-prod-matrix">
             <thead>
               <tr>

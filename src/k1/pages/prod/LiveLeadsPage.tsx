@@ -8,7 +8,7 @@ import { DayRange } from '../../ui/DayRange'
 import { CalendarDays, Search, Users } from '../../ui/icons'
 import { StatCard } from './charts'
 import { CardListSkeleton, TableSkeleton } from '../../ui/skeletons'
-import { canSeeCoverage, DeliveryTag, EmptyState, ErrorState, fmtDay, fmtNum, PILOT_STATIONS, ProdHead, StatusTag, stepLabel, useDebounced, useProdData } from './shared'
+import { canSeeCoverage, DeliveryTag, EmptyState, ErrorState, fmtDay, fmtNum, ProdHead, StatusTag, stepLabel, useDebounced, useProdData } from './shared'
 
 const STATUSES: LeadStatus[] = ['waiting', 'in_sequence', 'replied', 'booked', 'left_list', 'stopped', 'failed', 'holdout', 'closed']
 const BANDS: Array<keyof Bands> = ['0-6', '7-13', '14-20', '21-30']
@@ -26,9 +26,13 @@ export function LiveLeadsPage({ compact }: { compact: boolean }) {
   })
   const [query, setQuery] = useState('')
   const [span, setSpan] = useState({ min: 0, max: 30 })
-  const [limit, setLimit] = useState(PAGE)
+  const [cursors, setCursors] = useState<Array<string | null>>([null])
+  const [page, setPage] = useState(0)
   const search = useDebounced(query.trim())
   const days = useDebounced(span, 250)
+  const cursor = cursors[page] ?? null
+
+  const stations = useProdData((signal) => prodApi.controls(signal).then((controls) => controls.stations.map((item) => item.name)).catch(() => [] as string[]), [])
 
   // The full 0–30 range sends no day filter, so leads already past their deadline stay in the list.
   const fullRange = days.min === 0 && days.max === 30
@@ -38,12 +42,25 @@ export function LiveLeadsPage({ compact }: { compact: boolean }) {
     min_days: fullRange ? undefined : days.min,
     max_days: fullRange ? undefined : days.max,
     search,
-    limit,
-  }, signal), [station, status, days.min, days.max, search, limit])
+    cursor,
+    limit: PAGE,
+  }, signal), [station, status, days.min, days.max, search, cursor])
 
-  const reset = () => setLimit(PAGE)
+  const reset = () => { setCursors([null]); setPage(0) }
+  const goPrev = () => setPage((value) => Math.max(0, value - 1))
+  const goNext = () => {
+    const next = data?.next_cursor
+    if (!next) return
+    setCursors((list) => [...list.slice(0, page + 1), next])
+    setPage((value) => value + 1)
+  }
   const filtered = station !== 'all' || status !== 'all' || Boolean(search) || span.min > 0 || span.max < 30
   const items = data?.items ?? []
+  const stationNames = stations.data?.length
+    ? stations.data
+    : [...new Set(items.map((item) => item.station).filter(Boolean))]
+  const from = page * PAGE + 1
+  const to = page * PAGE + items.length
   const sentHint = (sent: number | undefined, total: number) => !showCoverage || sent == null || total <= 0 ? undefined : p.sentOf(fmtNum(sent), Math.round((sent / total) * 100))
   const columns = [p.columns.station, p.columns.plate, p.columns.deadline, p.columns.daysLeft, p.columns.language, p.columns.status, p.columns.next, p.columns.last]
   const open = (conversationId: string | null) => { if (conversationId) go({ page: 'liveChats', id: conversationId }) }
@@ -67,7 +84,7 @@ export function LiveLeadsPage({ compact }: { compact: boolean }) {
               label={p.station}
               value={station}
               placeholder={p.station}
-              options={[{ value: 'all', label: p.allStations }, ...PILOT_STATIONS.map((name) => ({ value: name, label: name }))]}
+              options={[{ value: 'all', label: p.allStations }, ...stationNames.map((name) => ({ value: name, label: name }))]}
               onChange={(next) => { setStation(next); reset() }}
             />
           </div>
@@ -140,9 +157,11 @@ export function LiveLeadsPage({ compact }: { compact: boolean }) {
             </tbody>
           </table>
         )}
-        {data?.next_cursor && !loading && (
-          <div className="k1-prod-more">
-            <button type="button" className="k1-btn k1-btn--outline k1-btn--sm" onClick={() => setLimit((value) => value + PAGE)} disabled={refreshing}>{t.prod.loadMore}</button>
+        {(page > 0 || data?.next_cursor) && !loading && items.length > 0 && (
+          <div className="k1-prod-pager">
+            <button type="button" className="k1-btn k1-btn--outline k1-btn--sm" onClick={goPrev} disabled={page === 0 || refreshing}>{t.prod.prevPage}</button>
+            <span className="k1-prod-pager__info">{t.prod.pageRange(fmtNum(from), fmtNum(to), data?.total != null ? fmtNum(data.total) : undefined)}</span>
+            <button type="button" className="k1-btn k1-btn--outline k1-btn--sm" onClick={goNext} disabled={!data?.next_cursor || refreshing}>{t.prod.nextPage}</button>
           </div>
         )}
       </div>

@@ -4,7 +4,7 @@ import { copy, useCopy } from '../../i18n'
 import { Spinner, Switch } from '../../ui/controls'
 import { DayRange } from '../../ui/DayRange'
 import { Dialog } from '../../ui/overlay'
-import { CardsSkeleton, ErrorState, fmtNum, ProdHead, prodMessage, useProdData } from './shared'
+import { CardsSkeleton, ErrorState, fmtDay, fmtNum, ProdHead, prodMessage, useProdData } from './shared'
 
 type Notify = (toast: { title: string; body: string; tone?: 'success' | 'error' }) => void
 type Plan = Pick<Settings, 'window' | 'timing' | 'daily_cap' | 'sending_hours'>
@@ -37,6 +37,7 @@ export function ControlPage({ notify }: { notify: Notify }) {
   const [saving, setSaving] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<Confirm | null>(null)
   const [inWindow, setInWindow] = useState<number | null>(null)
+  const [stationQuery, setStationQuery] = useState('')
 
   // The page refreshes every minute, so a new answer only replaces Planning when nothing there is being edited.
   const savedPlan = useRef<Plan | null>(null)
@@ -142,16 +143,40 @@ export function ControlPage({ notify }: { notify: Notify }) {
             <SwitchRow label={p.bot} hint={p.botHint} checked={data.bot_on} disabled={!editable || busy} pending={saving === 'bot_on'} onChange={(on) => toggleMaster('bot_on', on)} />
           </Section>
 
-          <Section title={p.stations} description={p.stationsHint}>
-            {data.stations.map((station) => (
-              <div key={station.id} className="k1-set__row k1-set__row--station">
-                <span className="k1-set__label"><strong>{station.name}</strong><small>{station.id}</small></span>
-                <span className="k1-set__switches">
-                  <label>{p.firstMessages}<Switch checked={station.first_messages_on} disabled={!editable || busy} label={p.firstMessagesAt(station.name)} onChange={(on) => toggleStation(station.id, 'first_messages_on', on)} /></label>
-                  <label>{p.reminders}<Switch checked={station.reminders_on} disabled={!editable || busy} label={p.remindersAt(station.name)} onChange={(on) => toggleStation(station.id, 'reminders_on', on)} /></label>
-                </span>
+          <Section title={p.stations} description={p.stationsHint} aside={<span className="k1-hint">{fmtNum(data.stations.length)}</span>}>
+            {data.stations.length > 8 && (
+              <div className="k1-set__filter">
+                <input
+                  className="k1-input"
+                  value={stationQuery}
+                  placeholder={p.searchStations}
+                  aria-label={p.searchStations}
+                  onChange={(event) => setStationQuery(event.target.value)}
+                />
               </div>
-            ))}
+            )}
+            <div className={data.stations.length > 8 ? 'k1-set__stations' : undefined}>
+              {data.stations
+                .filter((station) => {
+                  const needle = stationQuery.trim().toLowerCase()
+                  return !needle || station.name.toLowerCase().includes(needle) || String(station.id).includes(needle)
+                })
+                .map((station) => (
+                  <div key={station.id} className="k1-set__row k1-set__row--station">
+                    <span className="k1-set__label">
+                      <strong>
+                        {station.name}
+                        {station.new && <span className="k1-tag k1-set__new" title={station.since ? fmtDay(station.since, true) : undefined}>{p.stationNew}</span>}
+                      </strong>
+                      <small>{station.id}</small>
+                    </span>
+                    <span className="k1-set__switches">
+                      <label>{p.firstMessages}<Switch checked={station.first_messages_on} disabled={!editable || busy} label={p.firstMessagesAt(station.name)} onChange={(on) => toggleStation(station.id, 'first_messages_on', on)} /></label>
+                      <label>{p.reminders}<Switch checked={station.reminders_on} disabled={!editable || busy} label={p.remindersAt(station.name)} onChange={(on) => toggleStation(station.id, 'reminders_on', on)} /></label>
+                    </span>
+                  </div>
+                ))}
+            </div>
           </Section>
 
           <Section

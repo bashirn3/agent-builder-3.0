@@ -13,6 +13,8 @@ import { canSeeCoverage, DeliveryTag, EmptyState, PreviewNote, ErrorState, fmtCl
 
 const FILTERS: ConversationFilter[] = ['all', 'open', 'no_answer', 'booked', 'left_list', 'left_quiet', 'stopped', 'closed', 'refused_gone', 'refused_elsewhere', 'refused_not_now']
 const PAGE = 50
+type PageCursor = { cursor: string | null; gone: string | null; notTheirs: string | null }
+const FIRST_PAGE: PageCursor = { cursor: null, gone: null, notTheirs: null }
 
 const readFilter = (): ConversationFilter => {
   const raw = hashQuery().get('filter')
@@ -32,30 +34,57 @@ export function ConversationsPage({ id, compact, notify }: {
   const [filter, setFilter] = useState<ConversationFilter>(readFilter)
   const [query, setQuery] = useState('')
   const search = useDebounced(query.trim())
-  const [limit, setLimit] = useState(PAGE)
+  const [cursors, setCursors] = useState<PageCursor[]>([FIRST_PAGE])
+  const [page, setPage] = useState(0)
   const [tab, setTab] = useState<'chat' | 'details'>('chat')
+  const current = cursors[page] ?? FIRST_PAGE
 
   const list = useProdData(async (signal) => {
-    if (filter !== 'refused_gone') return prodApi.conversations({ filter, search, limit }, signal)
+    if (filter !== 'refused_gone') return prodApi.conversations({ filter, search, cursor: current.cursor, limit: PAGE }, signal)
     const [gone, notTheirs] = await Promise.all([
-      prodApi.conversations({ filter: 'refused_gone', search, limit }, signal),
-      prodApi.conversations({ filter: 'refused_not_theirs', search, limit }, signal),
+      prodApi.conversations({ filter: 'refused_gone', search, cursor: current.gone, limit: PAGE }, signal),
+      prodApi.conversations({ filter: 'refused_not_theirs', search, cursor: current.notTheirs, limit: PAGE }, signal),
     ])
     const seen = new Set<string>()
     const merged = [...gone.items, ...notTheirs.items]
       .filter((item) => { if (seen.has(item.id)) return false; seen.add(item.id); return true })
       .sort((a, b) => (b.last_message_at ?? '').localeCompare(a.last_message_at ?? ''))
-      .slice(0, limit)
-    return { ...gone, items: merged, next_cursor: gone.next_cursor ?? notTheirs.next_cursor }
-  }, [filter, search, limit], true)
+      .slice(0, PAGE)
+    const next = gone.next_cursor || notTheirs.next_cursor
+      ? JSON.stringify({ g: gone.next_cursor ?? null, n: notTheirs.next_cursor ?? null })
+      : null
+    return { ...gone, items: merged, next_cursor: next }
+  }, [filter, search, current.cursor, current.gone, current.notTheirs], true)
   const detail = useProdData((signal) => id ? prodApi.conversation(id, signal) : Promise.resolve(null), [id], true)
 
+  const resetPage = () => { setCursors([FIRST_PAGE]); setPage(0) }
   const pickFilter = (next: ConversationFilter) => {
     setFilter(next)
-    setLimit(PAGE)
+    resetPage()
+  }
+  const goPrev = () => setPage((value) => Math.max(0, value - 1))
+  const goNext = () => {
+    const next = list.data?.next_cursor
+    if (!next) return
+    let entry: PageCursor = { cursor: next, gone: null, notTheirs: null }
+    if (filter === 'refused_gone') {
+      try {
+        const parsed = JSON.parse(next) as { g?: string | null; n?: string | null }
+        entry = { cursor: null, gone: parsed.g ?? null, notTheirs: parsed.n ?? null }
+      } catch {
+        entry = { cursor: null, gone: next, notTheirs: null }
+      }
+    }
+    setCursors((entries) => [...entries.slice(0, page + 1), entry])
+    setPage((value) => value + 1)
   }
 
   const items = list.data?.items ?? []
+  const totalCount = !search && list.data
+    ? (filter === 'refused_gone' ? (list.data.counts.refused_gone ?? 0) + (list.data.counts.refused_not_theirs ?? 0) : list.data.counts[filter])
+    : undefined
+  const from = page * PAGE + 1
+  const to = page * PAGE + items.length
   const listPane = (
     <section className="k1-list" aria-label={p.title}>
       <header className="k1-list__head">
@@ -85,7 +114,7 @@ export function ConversationsPage({ id, compact, notify }: {
       {isSample('conversations') && <div className="k1-prod-list-note"><PreviewNote /></div>}
       <label className="k1-list-search k1-prod-search">
         {list.refreshing ? <Spinner size={14} /> : <Search size={14} />}
-        <input className="k1-input" value={query} placeholder={p.search} aria-label={p.search} onChange={(event) => { setQuery(event.target.value); setLimit(PAGE) }} />
+        <input className="k1-input" value={query} placeholder={p.search} aria-label={p.search} onChange={(event) => { setQuery(event.target.value); resetPage() }} />
       </label>
       {filter !== 'all' && (
         <div className="k1-chips"><div className="k1-chips__row">
@@ -118,9 +147,11 @@ export function ConversationsPage({ id, compact, notify }: {
               </a>
             </li>
           ))}
-          {list.data?.next_cursor && (
-            <li className="k1-prod-more">
-              <button type="button" className="k1-btn k1-btn--outline k1-btn--sm" onClick={() => setLimit((value) => value + PAGE)} disabled={list.refreshing}>{t.prod.loadMore}</button>
+          {(page > 0 || list.data?.next_cursor) && (
+            <li className="k1-prod-pager">
+              <button type="button" className="k1-btn k1-btn--outline k1-btn--sm" onClick={goPrev} disabled={page === 0 || list.refreshing}>{t.prod.prevPage}</button>
+              <span className="k1-prod-pager__info">{t.prod.pageRange(fmtNum(from), fmtNum(to), totalCount != null ? fmtNum(totalCount) : undefined)}</span>
+              <button type="button" className="k1-btn k1-btn--outline k1-btn--sm" onClick={goNext} disabled={!list.data?.next_cursor || list.refreshing}>{t.prod.nextPage}</button>
             </li>
           )}
         </ul>
