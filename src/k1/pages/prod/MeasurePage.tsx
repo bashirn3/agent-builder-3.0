@@ -90,7 +90,7 @@ function View({ report, t }: { report: MeasureReport; t: Copy['measure'] }) {
 export function MeasurePage() {
   const t = useCopy()
   const m = t.measure
-  const { data, error, loading, refreshing, reload } = useProdData((signal) => fetchMeasure(signal), [], true)
+  const { data, error, loading, refreshing, reload } = useProdData((signal, mode) => fetchMeasure(signal, mode !== 'load'), [], true)
   return (
     <div className="k1-page k1-prod">
       <header className="k1-prod-head">

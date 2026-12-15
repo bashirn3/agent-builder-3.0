@@ -23,7 +23,7 @@ function asProdError(failure: unknown) {
 }
 
 // Loads one production endpoint. With poll, it reloads quietly every minute while the tab is visible.
-export function useProdData<T>(load: (signal: AbortSignal) => Promise<T>, deps: DependencyList, poll = false) {
+export function useProdData<T>(load: (signal: AbortSignal, mode: 'load' | 'refresh' | 'quiet') => Promise<T>, deps: DependencyList, poll = false) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState<ProdError | null>(null)
   const [loading, setLoading] = useState(true)
@@ -39,7 +39,7 @@ export function useProdData<T>(load: (signal: AbortSignal) => Promise<T>, deps: 
     controller.current = current
     if (mode === 'load') setLoading(true)
     if (mode === 'refresh') setRefreshing(true)
-    loadRef.current(current.signal)
+    loadRef.current(current.signal, mode)
       .then((value) => {
         if (current.signal.aborted) return
         setData(value)

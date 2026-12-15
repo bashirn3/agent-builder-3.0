@@ -22,15 +22,30 @@ export type MeasureReport = {
   past: Record<PastBand, { a: Pair; h: Pair }>
 }
 
-export async function fetchMeasure(signal?: AbortSignal): Promise<MeasureReport> {
-  let response: Response
-  try {
-    response = await fetch(MEASURE_URL, { signal })
-  } catch (error) {
-    if (signal?.aborted) throw error
-    throw new ProdError('network_failed')
+const MEASURE_TTL_MS = 60_000
+let measureCache: { value: MeasureReport; at: number } | null = null
+let measureInflight: Promise<MeasureReport> | null = null
+
+export async function fetchMeasure(signal?: AbortSignal, fresh = false): Promise<MeasureReport> {
+  if (!fresh) {
+    if (measureCache && Date.now() - measureCache.at < MEASURE_TTL_MS) return measureCache.value
+    if (measureInflight) return measureInflight
   }
-  const data = await response.json().catch(() => null) as (MeasureReport & { ok?: boolean; error?: string }) | null
-  if (!response.ok || !data || data.ok === false || !data.table) throw new ProdError(data?.error ?? 'data_unavailable', response.status)
-  return data
+  const promise = (async () => {
+    let response: Response
+    try {
+      response = await fetch(MEASURE_URL, { signal: fresh ? signal : undefined })
+    } catch (error) {
+      if (signal?.aborted) throw error
+      throw new ProdError('network_failed')
+    }
+    const data = await response.json().catch(() => null) as (MeasureReport & { ok?: boolean; error?: string }) | null
+    if (!response.ok || !data || data.ok === false || !data.table) throw new ProdError(data?.error ?? 'data_unavailable', response.status)
+    measureCache = { value: data, at: Date.now() }
+    return data
+  })().finally(() => {
+    if (measureInflight === promise) measureInflight = null
+  })
+  measureInflight = promise
+  return promise
 }

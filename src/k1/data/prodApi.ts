@@ -275,8 +275,45 @@ export function skipEarlyDay7(detail: ConversationDetail): ConversationDetail {
   return { ...detail, messages, reminders }
 }
 
+const CACHE_TTL_MS = 60_000
+const responseCache = new Map<string, { value: unknown; at: number }>()
+const inflightCache = new Map<string, Promise<unknown>>()
+let latestByDeadline: { value: HomeData['value']['by_deadline'] | null; at: number } | null = null
+
+function cachedGet<T>(key: string, load: () => Promise<T>, fresh = false): Promise<T> {
+  const now = Date.now()
+  if (!fresh) {
+    const hit = responseCache.get(key)
+    if (hit && now - hit.at < CACHE_TTL_MS) return Promise.resolve(hit.value as T)
+    const pending = inflightCache.get(key)
+    if (pending) return pending as Promise<T>
+  }
+  const promise = load().then((value) => {
+    responseCache.set(key, { value, at: Date.now() })
+    return value
+  }).finally(() => {
+    if (inflightCache.get(key) === promise) inflightCache.delete(key)
+  })
+  inflightCache.set(key, promise)
+  return promise
+}
+
 export const prodApi = {
-  home: (query?: { range?: Range; from?: string; to?: string }, signal?: AbortSignal) => request<HomeData>('home', 'home', { query, signal }),
+  home: (query?: { range?: Range; from?: string; to?: string }, _signal?: AbortSignal, fresh = false) =>
+    cachedGet(
+      `home:${query?.range ?? ''}:${query?.from ?? ''}:${query?.to ?? ''}`,
+      () => request<HomeData>('home', 'home', { query }).then((data) => {
+        latestByDeadline = { value: data.value.by_deadline ?? null, at: Date.now() }
+        return data
+      }),
+      fresh,
+    ),
+  homeByDeadline: (fresh = false): Promise<HomeData['value']['by_deadline'] | null> => {
+    if (!fresh && latestByDeadline && Date.now() - latestByDeadline.at < CACHE_TTL_MS) {
+      return Promise.resolve(latestByDeadline.value)
+    }
+    return prodApi.home(undefined, undefined, fresh).then((data) => data.value.by_deadline ?? null)
+  },
   conversations: (query: { filter: ConversationFilter; search?: string; station?: string; cursor?: string | null; limit?: number }, signal?: AbortSignal) =>
     request<ConversationList>('conversations', 'conversations', { query, signal })
       .then((list) => ({ ...list, items: list.items.map((item) => cutItem({ ...item, status: asOpen(item.status) })) })),
@@ -284,9 +321,15 @@ export const prodApi = {
     .then((detail) => skipEarlyDay7(cutDetail({ ...detail, conversation: { ...detail.conversation, status: asOpen(detail.conversation.status) } }))),
   leads: (query: { station?: string; status?: string; min_days?: number; max_days?: number; search?: string; cursor?: string | null; limit?: number }, signal?: AbortSignal) =>
     request<LeadList>('leads', 'leads', { query, signal }),
-  performance: (range: Range, signal?: AbortSignal) => request<Performance>('performance', 'performance', { query: { range }, signal }),
-  controls: (signal?: AbortSignal) => request<Controls>('controls', 'controls', { signal }),
-  saveControls: (patch: SettingsPatch) => request<Controls>('controls', 'controls', { method: 'POST', body: patch }),
+  performance: (range: Range, _signal?: AbortSignal, fresh = false) =>
+    cachedGet(`performance:${range}`, () => request<Performance>('performance', 'performance', { query: { range } }), fresh),
+  controls: (_signal?: AbortSignal, fresh = false) =>
+    cachedGet('controls', () => request<Controls>('controls', 'controls'), fresh),
+  saveControls: (patch: SettingsPatch) =>
+    request<Controls>('controls', 'controls', { method: 'POST', body: patch }).then((next) => {
+      responseCache.set('controls', { value: next, at: Date.now() })
+      return next
+    }),
   releaseBatch: (batchId: string) => request<Batch>('batch', 'batch/release', { method: 'POST', body: { batch_id: batchId } }),
   holdBatch: (batchId: string) => request<Batch>('batch', 'batch/hold', { method: 'POST', body: { batch_id: batchId } }),
 }

@@ -32,7 +32,7 @@ function failure(error: unknown) {
 export function ControlPage({ notify }: { notify: Notify }) {
   const t = useCopy()
   const p = t.prod.control
-  const { data, setData, error, loading, refreshing, reload } = useProdData((signal) => prodApi.controls(signal), [], true)
+  const { data, setData, error, loading, refreshing, reload } = useProdData((signal, mode) => prodApi.controls(signal, mode !== 'load'), [], true)
   const [plan, setPlan] = useState<Plan | null>(null)
   const [saving, setSaving] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<Confirm | null>(null)

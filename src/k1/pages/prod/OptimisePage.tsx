@@ -62,26 +62,27 @@ export function OptimisePage({ notify }: { notify: Notify }) {
   const t = useCopy()
   const p = t.prod.optimise
   const [range, setRange] = useState<Range>('month')
-  const { data, error, loading, refreshing, reload } = useProdData(async (signal) => {
-    const [performance, controls, home] = await Promise.all([
-      prodApi.performance(range, signal),
-      prodApi.controls(signal).catch(() => null),
-      prodApi.home(undefined, signal).catch(() => null),
-    ])
-    return { performance, timing: controls?.timing ?? null, byDeadline: home?.value.by_deadline ?? null }
-  }, [range])
+  const perf = useProdData((signal, mode) => prodApi.performance(range, signal, mode !== 'load'), [range])
+  const controls = useProdData((signal, mode) => prodApi.controls(signal, mode !== 'load').catch(() => null), [])
+  const byDeadline = useProdData((_signal, mode) => prodApi.homeByDeadline(mode !== 'load').catch(() => null), [])
+
+  const reload = () => {
+    perf.reload()
+    controls.reload()
+    byDeadline.reload()
+  }
 
   const copyAll = () => {
-    if (!data) return
-    void navigator.clipboard?.writeText(rawExport(data.performance, range, p.ranges[range]))
+    if (!perf.data) return
+    void navigator.clipboard?.writeText(rawExport(perf.data, range, p.ranges[range]))
       .then(() => notify({ title: p.copied, body: p.copiedBody(p.ranges[range]) }))
       .catch(() => notify({ tone: 'error', title: t.common.copyFailed, body: t.common.clipboardBlocked }))
   }
 
   return (
     <div className="k1-page k1-prod">
-      <ProdHead title={t.nav.optimise} description={t.prod.describe.optimise} sample={isSample('performance')} onRefresh={reload} refreshing={refreshing}>
-        <button type="button" className="k1-btn k1-btn--outline k1-prod-copy" onClick={copyAll} disabled={!data}>
+      <ProdHead title={t.nav.optimise} description={t.prod.describe.optimise} sample={isSample('performance')} onRefresh={reload} refreshing={perf.refreshing}>
+        <button type="button" className="k1-btn k1-btn--outline k1-prod-copy" onClick={copyAll} disabled={!perf.data}>
           <Copy size={14} strokeWidth={1.75} />{p.copyAll}
         </button>
         <div className="k1-segmented" role="group" aria-label={p.range}>
@@ -90,8 +91,8 @@ export function OptimisePage({ notify }: { notify: Notify }) {
           ))}
         </div>
       </ProdHead>
-      {loading ? <CardsSkeleton /> : error && !data ? <ErrorState error={error} onRetry={reload} /> : data && (
-        data.performance.funnel.sent === 0 ? <EmptyState title={p.empty} body={p.emptyBody} /> : <Report data={data.performance} timing={data.timing} byDeadline={data.byDeadline} />
+      {perf.loading ? <CardsSkeleton /> : perf.error && !perf.data ? <ErrorState error={perf.error} onRetry={reload} /> : perf.data && (
+        perf.data.funnel.sent === 0 ? <EmptyState title={p.empty} body={p.emptyBody} /> : <Report data={perf.data} timing={controls.data?.timing ?? null} byDeadline={byDeadline.data ?? null} />
       )}
     </div>
   )

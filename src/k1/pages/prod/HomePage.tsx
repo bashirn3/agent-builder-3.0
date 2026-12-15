@@ -22,7 +22,7 @@ export function HomePage() {
   const p = t.prod.home
   const today = helsinkiToday()
   const [range, setRange] = useState<Range>('week')
-  const { data, error, loading, refreshing, reload } = useProdData((signal) => prodApi.home({ range }, signal), [range], true)
+  const { data, error, loading, refreshing, reload } = useProdData((signal, mode) => prodApi.home({ range }, signal, mode !== 'load'), [range], true)
   const week = data?.this_week
   const days = (week?.bookings_per_day ?? []).filter((day) => day.day.slice(0, 10) <= today)
   const byDay = days.length > 0
