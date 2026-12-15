@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { isSample, prodApi, reminderSwitchedOff, type HomeData, type Performance, type Range, type Step, type Timing } from '../../data/prodApi'
 import { useCopy } from '../../i18n'
-import { CalendarDays, Check, Copy, MessagesSquare, Optimise } from '../../ui/icons'
+import { CalendarDays, Check, Copy, MessagesSquare } from '../../ui/icons'
 import { BarChart, PieChart, RankTable, StatCard } from './charts'
-import { Card, CardsSkeleton, EmptyState, ErrorState, fmtDay, fmtNum, fmtRate, fmtUplift, ProdHead, stepLabel, useProdData } from './shared'
+import { Card, CardsSkeleton, EmptyState, ErrorState, fmtDay, fmtNum, fmtRate, ProdHead, stepLabel, useProdData } from './shared'
 
 const RANGES: Range[] = ['week', 'month', 'all']
 const MIN_SENDS = 10
-const UPLIFT_SHOWN_ABOVE = 0.05
 const MATRIX_COLUMNS = ['eligible', 'delivered', 'replied', 'booked_in_chat', 'left_list', 'converted', 'stops', 'handoffs'] as const
 
 type Notify = (toast: { title: string; body: string; tone?: 'success' | 'error' }) => void
@@ -101,6 +100,7 @@ export function OptimisePage({ notify }: { notify: Notify }) {
 function Report({ data, timing, byDeadline }: { data: Performance; timing: Timing | null; byDeadline: HomeData['value']['by_deadline'] | null }) {
   const t = useCopy()
   const p = t.prod.optimise
+  const [stationQuery, setStationQuery] = useState('')
   const bookingRate = byDeadline ? byDeadline.rate : data.funnel.rate
   const bookingHint = byDeadline ? t.prod.home.byDeadlineCount(fmtNum(byDeadline.booked), fmtNum(byDeadline.people)) : undefined
   const f = data.funnel
@@ -114,15 +114,17 @@ function Report({ data, timing, byDeadline }: { data: Performance; timing: Timin
     { key: 'booked', label: t.prod.funnel.bookedInChat, value: fmtNum(f.booked_in_chat), share: f.booked_in_chat / Math.max(1, peopleSent) },
     { key: 'left', label: t.prod.funnel.leftList, value: fmtNum(f.left_list), share: f.left_list / Math.max(1, peopleSent) },
   ]
-  const showUplift = f.uplift != null && f.uplift >= UPLIFT_SHOWN_ABOVE
+  const stationNeedle = stationQuery.trim().toLowerCase()
+  const stations = [...data.by_station]
+    .sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1) || b.delivered - a.delivered || a.station.localeCompare(b.station))
+    .filter((row) => !stationNeedle || row.station.toLowerCase().includes(stationNeedle))
   const bestRate = Math.max(0.0001, ...data.by_station.map((row) => row.rate ?? 0))
   return (
     <>
-      <div className={showUplift ? 'k1-stat-cards' : 'k1-stat-cards k1-stat-cards--three'}>
+      <div className="k1-stat-cards k1-stat-cards--three">
         <StatCard icon={<Check size={14} />} label={t.prod.funnel.reached} value={fmtNum(peopleReached)} />
         <StatCard icon={<MessagesSquare size={14} />} label={t.prod.funnel.replied} value={fmtNum(f.replied)} />
         <StatCard icon={<CalendarDays size={14} />} label={t.prod.home.bookingRate} value={fmtRate(bookingRate)} hint={bookingHint} />
-        {showUplift && <StatCard icon={<Optimise size={14} />} label={p.uplift} value={fmtUplift(f.uplift)} hint={p.upliftHint(fmtNum(f.holdout_converted), fmtNum(f.holdout))} />}
       </div>
 
       <BookedAfter data={data} off={off} />
@@ -134,11 +136,22 @@ function Report({ data, timing, byDeadline }: { data: Performance; timing: Timin
             rows={funnel}
           />
         </Card>
-        <Card title={p.byStation} aside={<span className="k1-hint">{fmtNum(data.by_station.length)}</span>}>
+        <Card
+          title={p.byStation}
+          aside={
+            <input
+              className="k1-input k1-rank-filter"
+              value={stationQuery}
+              placeholder={t.prod.control.searchStations}
+              aria-label={t.prod.control.searchStations}
+              onChange={(event) => setStationQuery(event.target.value)}
+            />
+          }
+        >
           <div className="k1-rank-scroll">
             <RankTable
               head={[p.station, p.rate]}
-              rows={data.by_station.map((row) => ({
+              rows={stations.map((row) => ({
                 key: row.station,
                 label: row.station,
                 detail: p.ofDelivered(fmtNum(row.converted), fmtNum(row.delivered)),

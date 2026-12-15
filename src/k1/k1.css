@@ -1268,8 +1268,9 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
 .k1-chart__tip em { font-style: normal; font-weight: 500; color: var(--k1-muted); }
 
 .k1-rank { display: grid; }
-.k1-rank-scroll { max-height: 360px; overflow-y: auto; padding-right: 4px; }
+.k1-rank-scroll { max-height: 216px; overflow-y: auto; padding-right: 4px; }
 .k1-rank-scroll .k1-rank__head { position: sticky; top: 0; z-index: 1; background: var(--k1-surface); }
+.k1-rank-filter.k1-input { width: 170px; height: 30px; padding: 0 10px; font-size: 13px; }
 .k1-rank__head { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 3px solid var(--k1-line-soft); font-size: 13px; color: var(--k1-muted); }
 .k1-rank__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 12px; padding: 12px 0 0; font-size: 14px; }
 .k1-rank__label { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; color: var(--k1-ink); }
@@ -1368,8 +1369,9 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
 .k1-set__head .k1-tag { flex: none; margin-top: 2px; }
 .k1-set__body, .k1-set__fields { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .k1-set__fields:disabled .k1-prod-day, .k1-set__fields:disabled .k1-input { opacity: 0.6; cursor: not-allowed; }
-.k1-set__row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 10px 14px; border-radius: var(--k1-r-md); background: #fafafa; }
-.k1-set__row--stack { display: grid; align-items: stretch; justify-content: stretch; gap: 12px; padding: 14px; }
+.k1-set__row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 12px 0; border-top: 1px solid var(--k1-line-soft); }
+.k1-set__row:first-child { border-top: 0; padding-top: 0; }
+.k1-set__row--stack { display: grid; align-items: stretch; justify-content: stretch; gap: 12px; padding: 12px 0; }
 .k1-set__label { display: grid; gap: 2px; min-width: 0; }
 .k1-set__label strong { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--k1-ink); }
 .k1-set__label small { font-size: 12.5px; color: var(--k1-muted); }
