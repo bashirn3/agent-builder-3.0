@@ -298,6 +298,34 @@ function cachedGet<T>(key: string, load: () => Promise<T>, fresh = false): Promi
   return promise
 }
 
+// The backend may return a whole result set (up to 8,000 rows) in one call. Rows past the requested limit are kept here
+// and served page by page under `local:` cursors, so the lists never render more than one page.
+type Paged = { items: unknown[]; next_cursor: string | null }
+const LOCAL_CURSOR = 'local:'
+const OVERFLOW_KEEP = 6
+const overflow = new Map<string, { list: Paged; at: number }>()
+
+function slicePage<L extends Paged>(list: L, start: number, limit: number): L {
+  const end = start + limit
+  return { ...list, items: list.items.slice(start, end), next_cursor: end < list.items.length ? `${LOCAL_CURSOR}${end}` : list.next_cursor }
+}
+
+function limitPage<L extends Paged>(scope: string, query: { cursor?: string | null; limit?: number }, load: (cursor: string | null | undefined) => Promise<L>): Promise<L> {
+  const { cursor, limit, ...rest } = query
+  if (!limit) return load(cursor)
+  const key = `${scope}:${JSON.stringify(rest)}`
+  const local = cursor?.startsWith(LOCAL_CURSOR) ? Number(cursor.slice(LOCAL_CURSOR.length)) || 0 : null
+  const kept = local !== null ? overflow.get(key) : undefined
+  if (kept && Date.now() - kept.at < CACHE_TTL_MS) return Promise.resolve(slicePage(kept.list as L, local ?? 0, limit))
+  return load(local !== null ? null : cursor).then((list) => {
+    if (list.items.length <= limit && local === null) return list
+    overflow.delete(key)
+    overflow.set(key, { list, at: Date.now() })
+    while (overflow.size > OVERFLOW_KEEP) overflow.delete(overflow.keys().next().value as string)
+    return slicePage(list, local ?? 0, limit)
+  })
+}
+
 export const prodApi = {
   home: (query?: { range?: Range; from?: string; to?: string }, _signal?: AbortSignal, fresh = false) =>
     cachedGet(
@@ -315,12 +343,12 @@ export const prodApi = {
     return prodApi.home(undefined, undefined, fresh).then((data) => data.value.by_deadline ?? null)
   },
   conversations: (query: { filter: ConversationFilter; search?: string; station?: string; cursor?: string | null; limit?: number }, signal?: AbortSignal) =>
-    request<ConversationList>('conversations', 'conversations', { query, signal })
+    limitPage('conversations', query, (cursor) => request<ConversationList>('conversations', 'conversations', { query: { ...query, cursor }, signal }))
       .then((list) => ({ ...list, items: list.items.map((item) => cutItem({ ...item, status: asOpen(item.status) })) })),
   conversation: (id: string, signal?: AbortSignal) => request<ConversationDetail>('conversation', 'conversation', { query: { id }, signal })
     .then((detail) => skipEarlyDay7(cutDetail({ ...detail, conversation: { ...detail.conversation, status: asOpen(detail.conversation.status) } }))),
   leads: (query: { station?: string; status?: string; min_days?: number; max_days?: number; search?: string; cursor?: string | null; limit?: number }, signal?: AbortSignal) =>
-    request<LeadList>('leads', 'leads', { query, signal }),
+    limitPage('leads', query, (cursor) => request<LeadList>('leads', 'leads', { query: { ...query, cursor }, signal })),
   performance: (range: Range, _signal?: AbortSignal, fresh = false) =>
     cachedGet(`performance:${range}`, () => request<Performance>('performance', 'performance', { query: { range } }), fresh),
   controls: (_signal?: AbortSignal, fresh = false) =>
