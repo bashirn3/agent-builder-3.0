@@ -5,11 +5,23 @@ import type {
 
 // Invented records in the shape of the brief's example responses. Names, plates and numbers are not real customers.
 
-const STATIONS = [
+// Jyväskylä Keljo also serves the former Jyväskylä Palokka customers.
+const STATIONS: Array<{ id: number; name: string; new?: boolean; since?: string }> = [
   { id: 1466, name: 'Mikkeli Pitkäjärvi' },
   { id: 1461, name: 'Salo Meriniitty' },
   { id: 1462, name: 'Rauma Papinhaka' },
   { id: 1488, name: 'Kemi Karjalahti' },
+  ...[
+    { id: 1472, name: 'Kotka Sutela' },
+    { id: 1477, name: 'Joensuu Käpykangas' },
+    { id: 1450, name: 'Turku Itäharju' },
+    { id: 1475, name: 'Lappeenranta Myllymäki' },
+    { id: 1470, name: 'Lahti Laune' },
+    { id: 1454, name: 'Helsinki Konala' },
+    { id: 1513, name: 'Kajaani Kettukallio' },
+    { id: 1480, name: 'Äänekoski Kotakennääntie' },
+    { id: 2092, name: 'Jyväskylä Keljo' },
+  ].map((station) => ({ ...station, new: true, since: '2026-12-15' })),
 ]
 const FIRST = ['Matti', 'Liisa', 'Juha', 'Anna', 'Timo', 'Sari', 'Mikko', 'Kaisa', 'Jari', 'Tiina', 'Pekka', 'Hanna', 'Antti', 'Elina', 'Ville', 'Johanna', 'Erik', 'Maria', 'Lauri', 'Noora']
 const LAST = ['Virtanen', 'Korhonen', 'Mäkinen', 'Nieminen', 'Mäkelä', 'Hämäläinen', 'Laine', 'Heikkinen', 'Koskinen', 'Järvinen', 'Lehtonen', 'Lindqvist']
@@ -213,7 +225,7 @@ let batch: Batch = {
   created_at: at(now - 3 * 3_600_000),
   planned_for: isoDay(now),
   total: 50,
-  by_station: [{ station: 'Mikkeli Pitkäjärvi', count: 13 }, { station: 'Salo Meriniitty', count: 14 }, { station: 'Rauma Papinhaka', count: 12 }, { station: 'Kemi Karjalahti', count: 11 }],
+  by_station: STATIONS.map((station, index) => ({ station: station.name, count: index < 11 ? 4 : 3 })),
   by_message: [{ step: 'opener', count: 38 }, { step: 'reminder_1', count: 9 }, { step: 'reminder_2', count: 3 }],
 }
 
@@ -326,7 +338,7 @@ function home(query: Record<string, unknown> = {}): HomeData {
       ...(failed ? [{ kind: 'delivery_failed', count: failed, title: `${failed} messages failed to deliver`, link: 'leads?status=failed' }] : []),
     ],
     this_week: weekOf(query, weeks),
-    value: { delivered_contacts: 712, converted: 94, rate: 94 / 712, before_deadline: 83, after_deadline: 11 },
+    value: { delivered_contacts: 712, converted: 94, rate: 94 / 712, before_deadline: 83, after_deadline: 11, by_deadline: { booked: 61, people: 298, rate: 61 / 298 } },
     leads_left: { in_window: LEADS.filter((lead) => lead.status === 'waiting' && lead.days_left >= settings.window.min_days && lead.days_left <= settings.window.max_days).length, window: settings.window },
     whatsapp: reachOf(LEADS),
   }

@@ -85,6 +85,7 @@ export function LiveLeadsPage({ compact }: { compact: boolean }) {
               value={station}
               placeholder={p.station}
               options={[{ value: 'all', label: p.allStations }, ...stationNames.map((name) => ({ value: name, label: name }))]}
+              search={stationNames.length > 8 ? { placeholder: t.prod.control.searchStations, emptyText: t.prod.control.noStations } : undefined}
               onChange={(next) => { setStation(next); reset() }}
             />
           </div>
