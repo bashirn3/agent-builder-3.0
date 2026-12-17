@@ -26,6 +26,13 @@ function useHover(count: number) {
   return { ref, index, onMove, onLeave: () => setIndex(null) }
 }
 
+// Long ranges label evenly spaced days, always including the first and last, so the axis never crowds.
+const MAX_TICKS = 6
+function axisTicks(count: number) {
+  if (count <= MAX_TICKS + 2) return Array.from({ length: count }, (_, index) => index)
+  return Array.from({ length: MAX_TICKS }, (_, step) => Math.round((step * (count - 1)) / (MAX_TICKS - 1)))
+}
+
 export type AreaSeries = { key: string; label: string; color: string; values: number[]; note?: string }
 
 // Chatbase "Chats started": smooth lines over fading fills, gridlines and no y axis. Several series overlay from
@@ -70,6 +77,7 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
   const left = (index: number) => single ? 50 : (index / (columns.length - 1)) * 100
   const at = hover.index
   const atTotal = at === null ? 0 : sum(series.map((item) => item.values[at] ?? 0))
+  const ticks = axisTicks(columns.length)
 
   return (
     <figure className="k1-area" aria-label={label}>
@@ -119,7 +127,9 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
         )}
       </div>
       <div className="k1-chart__axis">
-        {columns.map((column, index) => <span key={column.key} className={index === 0 || index === columns.length - 1 || index === Math.floor((columns.length - 1) / 2) ? 'is-key' : undefined} style={{ left: `${left(index)}%` }}>{column.label}</span>)}
+        {ticks.map((index, position) => (
+          <span key={columns[index].key} className={position === 0 || position === ticks.length - 1 || position === Math.floor(ticks.length / 2) ? 'is-key' : undefined} style={{ left: `${left(index)}%` }}>{columns[index].label}</span>
+        ))}
       </div>
       <table className="k1-sr-only">
         <caption>{label}</caption>
