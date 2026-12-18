@@ -94,12 +94,13 @@ function View({ report, weeks, weeksLoading, t }: { report: MeasureReport; weeks
   const measuredMessaged = weeks?.messaged == null ? null : Math.round(weeks.messaged * 100)
   const measuredHoldout = weeks?.holdout == null ? null : Math.round(weeks.holdout * 100)
   const measured = (value: string | null) => value === null ? '\u00a0' : t.measured(value)
+  const soFar = (value: string | null) => value === null ? '\u00a0' : t.measuredSoFar(value)
   return (
     <>
       {!report.ok_sync && <p className="k1-prod-note" role="note">{t.syncWarning}</p>}
       <div className="k1-stat-cards k1-stat-cards--three k1-measure__cards">
-        <StatCard icon={<MessageCircle size={14} />} label={t.messaged} info={<InfoTip label={t.moreInfo} text={t.messagedInfo} />} value={pct(report.us)} hint={measured(measuredMessaged === null ? null : whole(measuredMessaged))} />
-        <StatCard icon={<Users size={14} />} label={t.holdout} info={<InfoTip label={t.moreInfo} text={t.holdoutInfo} />} value={pct(report.cleaned)} hint={measured(measuredHoldout === null ? null : whole(measuredHoldout))} />
+        <StatCard icon={<MessageCircle size={14} />} label={t.messaged} info={<InfoTip label={t.moreInfo} text={t.messagedInfo} />} value={pct(report.us)} hint={soFar(measuredMessaged === null ? null : whole(measuredMessaged))} />
+        <StatCard icon={<Users size={14} />} label={t.holdout} info={<InfoTip label={t.moreInfo} text={t.holdoutInfo} />} value={pct(report.cleaned)} hint={soFar(measuredHoldout === null ? null : whole(measuredHoldout))} />
         <StatCard
           icon={<CheckCheck size={14} />}
           label={t.uplift}
