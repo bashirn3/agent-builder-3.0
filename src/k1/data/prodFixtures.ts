@@ -326,7 +326,25 @@ function home(query: Record<string, unknown> = {}): HomeData {
       ...(failed ? [{ kind: 'delivery_failed', count: failed, title: `${failed} messages failed to deliver`, link: 'leads?status=failed' }] : []),
     ],
     this_week: weekOf(query, weeks),
-    value: { delivered_contacts: 712, converted: 94, rate: 94 / 712, before_deadline: 83, after_deadline: 11 },
+    value: {
+      delivered_contacts: 712,
+      converted: 94,
+      rate: 94 / 712,
+      before_deadline: 83,
+      after_deadline: 11,
+      by_deadline: {
+        booked: 170,
+        people: 356,
+        rate: 170 / 356,
+        holdout: { booked: 23, people: 61, rate: 23 / 61 },
+        by_week: [
+          { week_start: '2026-11-23', booked: 4, people: 29, rate: 4 / 29, notice_days: 1 },
+          { week_start: '2026-11-30', booked: 36, people: 95, rate: 36 / 95, notice_days: 4 },
+          { week_start: '2026-12-07', booked: 58, people: 110, rate: 58 / 110, notice_days: 12 },
+          { week_start: '2026-12-14', booked: 72, people: 122, rate: 72 / 122, notice_days: 18 },
+        ],
+      },
+    },
     leads_left: { in_window: LEADS.filter((lead) => lead.status === 'waiting' && lead.days_left >= settings.window.min_days && lead.days_left <= settings.window.max_days).length, window: settings.window },
     whatsapp: reachOf(LEADS),
   }

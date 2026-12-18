@@ -1228,6 +1228,7 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
 .k1-stat-card { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 14px 16px 16px; border: 1px solid var(--k1-line); border-radius: var(--k1-r-lg); background: var(--k1-surface); }
 .k1-stat-card__label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--k1-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .k1-stat-card__label svg { flex: none; color: var(--k1-ink-2); }
+.k1-stat-card__tag { flex: none; padding: 1px 7px; border: 1px solid var(--k1-line); border-radius: 999px; background: var(--k1-bg); font-size: 11px; font-style: normal; line-height: 16px; color: var(--k1-muted); }
 .k1-stat-card__value { font-size: 22px; line-height: 30px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .k1-stat-card__hint { font-size: 12.5px; color: var(--k1-muted); }
 
@@ -1257,6 +1258,11 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
 .k1-chart__axis span:last-child { transform: translateX(-100%); }
 .k1-chart__legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12.5px; color: var(--k1-para); }
 .k1-chart__legend span { display: inline-flex; align-items: center; gap: 6px; }
+.k1-chart__axis--sub { height: 34px; }
+.k1-chart__axis--sub span { display: grid; gap: 2px; justify-items: center; }
+.k1-chart__axis--sub span:first-child { justify-items: start; }
+.k1-chart__axis--sub span:last-child { justify-items: end; }
+.k1-chart__axis--sub em { font-style: normal; font-size: 11px; color: var(--k1-placeholder); }
 .k1-chart__axis--bars { display: flex; }
 .k1-chart__axis--bars span, .k1-chart__axis--bars span:first-child, .k1-chart__axis--bars span:last-child { position: static; flex: 1; min-width: 0; transform: none; text-align: center; overflow: hidden; text-overflow: ellipsis; }
 .k1-barchart__plot { display: flex; align-items: stretch; }
@@ -1415,6 +1421,7 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
   .k1-area__plot, .k1-barchart__plot { height: 180px; }
   .k1-barchart__col { padding: 0 3px; }
   .k1-area .k1-chart__axis span:not(.is-key) { display: none; }
+  .k1-area .k1-chart__axis--sub span:not(.is-key) { display: grid; }
   .k1-pie { grid-template-columns: 110px minmax(0, 1fr); gap: 16px; }
   .k1-prod-window__head { flex-direction: column; align-items: flex-start; gap: 6px; }
   .k1-prod-toolbar .k1-leads__filter, .k1-prod-search--inline { width: 100%; }
@@ -1490,7 +1497,7 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
 .k1-measure__sync { margin: 0; }
 .k1-measure__chart-head { display: inline-flex; align-items: center; gap: 6px; }
 .k1-measure__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
-.k1-measure__cards .k1-stat-card__label { white-space: normal; }
+.k1-measure__cards .k1-stat-card__label { white-space: normal; flex-wrap: wrap; padding-right: 22px; }
 .k1-rank--grey .k1-rank__bar span { background: #a1a1aa; }
 .k1-stat-card { position: relative; }
 .k1-stat-card__info { position: absolute; top: 8px; right: 8px; }

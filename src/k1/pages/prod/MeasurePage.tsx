@@ -1,13 +1,16 @@
+import { prodApi } from '../../data/prodApi'
 import { fetchMeasure, type Band, type MeasureReport, type Pair, type PastBand } from '../../data/measureApi'
 import { locale, useCopy, type Copy } from '../../i18n'
 import { CheckCheck, MessageCircle, Users } from '../../ui/icons'
 import { AreaChart, RankTable, StatCard, type RankRow } from './charts'
+import { deadlineWeeks, type DeadlineWeeks } from './deadlineWeeks'
 import { Card, CardsSkeleton, ErrorState, fmtDay, fmtNum, InfoTip, RefreshButton, useProdData } from './shared'
 
 const UPCOMING: Band[] = ['0-7', '7-14', '14-21', '21-30']
 const PAST: PastBand[] = ['1-7', '8-14', '15-21', '22-30', '31-40']
 const dash = (band: string) => band.replace('-', '–')
 const pct = (value: number) => `${value.toFixed(1)}%`
+const whole = (value: number) => `${value.toLocaleString(locale(), { maximumFractionDigits: 0 })} %`
 
 // "6:51am UK, Friday 4 December 2026" in English, "19.30 FI, maanantaina 7. joulukuuta 2026" in Finnish.
 function stamp(iso: string, zone: string, label: string) {
@@ -53,14 +56,36 @@ function RatePair({ title, daysLabel, bands, data, label, t }: {
   )
 }
 
-function View({ report, t }: { report: MeasureReport; t: Copy['measure'] }) {
+function ByWeek({ data, t }: { data: DeadlineWeeks; t: Copy['measure'] }) {
+  const { weeks, holdout, messaged } = data
+  const note = (share: { booked: number; people: number; rate: number } | null) => share ? `${whole(share.rate * 100)} · ${t.byWeekTotals(share.booked, share.people)}` : undefined
+  const series = [{ key: 'messaged', label: t.byWeekMessaged, color: '#2563eb', values: weeks.map((week) => week.rate * 100), note: note(messaged) }]
+  if (holdout) series.push({ key: 'holdout', label: t.byWeekHoldout, color: '#94a3b8', values: weeks.map(() => holdout.rate * 100), note: note(holdout) })
+  const noticeOf = (days: number | null) => days === null ? '' : t.noticeAbout(Math.max(1, Math.round(days)))
+  return (
+    <Card title={t.byWeekTitle} aside={<span className="k1-measure__chart-head"><span className="k1-hint">{t.byWeekRange}</span><InfoTip label={t.moreInfo} text={t.byWeekInfo} /></span>}>
+      <AreaChart
+        label={t.byWeekTitle}
+        domain={[0, 100]}
+        x={weeks.map((week) => ({ key: week.key, label: fmtDay(week.key), sub: noticeOf(week.notice) || undefined }))}
+        series={series}
+        format={whole}
+        footer={(index) => <small>{t.byWeekFooter(weeks[index].booked, weeks[index].people, noticeOf(weeks[index].notice))}</small>}
+      />
+    </Card>
+  )
+}
+
+function View({ report, weeks, weeksLoading, t }: { report: MeasureReport; weeks: DeadlineWeeks | null; weeksLoading: boolean; t: Copy['measure'] }) {
   return (
     <>
       {!report.ok_sync && <p className="k1-prod-note" role="note">{t.syncWarning}</p>}
+      {weeksLoading ? <CardsSkeleton /> : weeks && <ByWeek data={weeks} t={t} />}
+
       <div className="k1-stat-cards k1-stat-cards--three k1-measure__cards">
-        <StatCard icon={<Users size={14} />} label={t.cleanedNatural} value={pct(report.cleaned)} hint={t.cleanedNaturalHint} info={<InfoTip label={t.moreInfo} text={t.cleanedNaturalInfo} />} />
-        <StatCard icon={<CheckCheck size={14} />} label={t.outreachGroup} value={pct(report.us)} hint={t.outreachGroupHint} info={<InfoTip label={t.moreInfo} text={t.outreachGroupInfo} />} />
         <StatCard icon={<MessageCircle size={14} />} label={t.bookings} value={fmtNum(report.booked)} hint={t.bookingsHint(report.bookedChat)} info={<InfoTip label={t.moreInfo} text={t.bookingsInfo} />} />
+        <StatCard icon={<Users size={14} />} label={t.cleanedNatural} tag={t.projection} value={pct(report.cleaned)} hint={t.cleanedNaturalHint} info={<InfoTip label={t.moreInfo} text={t.cleanedNaturalInfo} />} />
+        <StatCard icon={<CheckCheck size={14} />} label={t.outreachGroup} tag={t.projection} value={pct(report.us)} hint={t.outreachGroupHint} info={<InfoTip label={t.moreInfo} text={t.outreachGroupInfo} />} />
       </div>
 
       {report.series && report.series.length > 0 && (
@@ -91,6 +116,7 @@ export function MeasurePage() {
   const t = useCopy()
   const m = t.measure
   const { data, error, loading, refreshing, reload } = useProdData((signal, mode) => fetchMeasure(signal, mode !== 'load'), [], true)
+  const home = useProdData((_signal, mode) => prodApi.home(undefined, undefined, mode !== 'load').then((feed) => deadlineWeeks(feed.value.by_deadline)).catch(() => null), [], true)
   return (
     <div className="k1-page k1-prod">
       <header className="k1-prod-head">
@@ -99,10 +125,10 @@ export function MeasurePage() {
           <p className="k1-prod-head__sub">{m.describe}</p>
         </div>
         <div className="k1-prod-head__end">
-          <RefreshButton onClick={reload} busy={refreshing} />
+          <RefreshButton onClick={() => { reload(); home.reload() }} busy={refreshing || home.refreshing} />
         </div>
       </header>
-      {loading ? <CardsSkeleton /> : error && !data ? <ErrorState error={error} onRetry={reload} /> : data && <View report={data} t={m} />}
+      {loading ? <CardsSkeleton /> : error && !data ? <ErrorState error={error} onRetry={reload} /> : data && <View report={data} weeks={home.data} weeksLoading={home.loading} t={m} />}
     </div>
   )
 }

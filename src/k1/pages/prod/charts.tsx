@@ -3,11 +3,11 @@ import { fmtNum } from './shared'
 
 const BLUES = ['#1d4ed8', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe']
 
-export function StatCard({ icon, label, value, hint, info }: { icon?: ReactNode; label: string; value: ReactNode; hint?: ReactNode; info?: ReactNode }) {
+export function StatCard({ icon, label, tag, value, hint, info }: { icon?: ReactNode; label: string; tag?: string; value: ReactNode; hint?: ReactNode; info?: ReactNode }) {
   return (
     <div className="k1-stat-card">
       {info && <span className="k1-stat-card__info">{info}</span>}
-      <span className="k1-stat-card__label">{icon}{label}</span>
+      <span className="k1-stat-card__label">{icon}{label}{tag && <em className="k1-stat-card__tag">{tag}</em>}</span>
       <strong className="k1-stat-card__value">{value}</strong>
       {hint && <small className="k1-stat-card__hint">{hint}</small>}
     </div>
@@ -39,7 +39,7 @@ export type AreaSeries = { key: string; label: string; color: string; values: nu
 // zero, largest drawn first so the smaller ones stay visible in front.
 export function AreaChart({ label, x: columns, series, share, footer, scale, format = fmtNum, domain }: {
   label: string
-  x: Array<{ key: string; label: string }>
+  x: Array<{ key: string; label: string; sub?: string }>
   series: AreaSeries[]
   share?: boolean
   footer?: (index: number) => ReactNode
@@ -126,9 +126,12 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
           </>
         )}
       </div>
-      <div className="k1-chart__axis">
+      <div className={`k1-chart__axis${columns.some((column) => column.sub) ? ' k1-chart__axis--sub' : ''}`}>
         {ticks.map((index, position) => (
-          <span key={columns[index].key} className={position === 0 || position === ticks.length - 1 || position === Math.floor(ticks.length / 2) ? 'is-key' : undefined} style={{ left: `${left(index)}%` }}>{columns[index].label}</span>
+          <span key={columns[index].key} className={position === 0 || position === ticks.length - 1 || position === Math.floor(ticks.length / 2) ? 'is-key' : undefined} style={{ left: `${left(index)}%` }}>
+            {columns[index].label}
+            {columns[index].sub && <em>{columns[index].sub}</em>}
+          </span>
         ))}
       </div>
       <table className="k1-sr-only">
