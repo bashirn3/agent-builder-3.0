@@ -62,10 +62,6 @@ export function HomePage() {
                 ] : []),
                 { key: 'booked', label: t.prod.funnel.booked, color: '#1d4ed8', values: points.map((point) => point.booked) },
               ]}
-              footer={hasDelivered ? (index) => {
-                const point = points[index]
-                return point.delivered ? <small>{p.weekRate(fmtRate(point.booked / point.delivered))}</small> : null
-              } : undefined}
             />
           </Card>
 
