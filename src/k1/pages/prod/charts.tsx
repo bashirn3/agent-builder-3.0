@@ -40,7 +40,7 @@ export type AreaCallout = { index: number; value: number; color: string; text: s
 
 // Chatbase "Chats started": smooth lines over fading fills, gridlines and no y axis. Several series overlay from
 // zero, largest drawn first so the smaller ones stay visible in front.
-export function AreaChart({ label, x: columns, series, share, footer, scale, format = fmtNum, domain, projections, callouts, room }: {
+export function AreaChart({ label, x: columns, series, share, footer, scale, format = fmtNum, domain, projections, callouts, room, tag }: {
   label: string
   x: Array<{ key: string; label: string }>
   series: AreaSeries[]
@@ -52,6 +52,7 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
   projections?: AreaProjection[]
   callouts?: AreaCallout[]
   room?: boolean
+  tag?: (index: number) => string
 }) {
   const id = useId()
   const hover = useHover(columns.length)
@@ -85,6 +86,7 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
   const atTotal = at === null ? 0 : sum(series.map((item) => item.values[at] ?? 0))
   const ticks = axisTicks(columns.length)
   const shown = at === null ? [] : series.filter((item) => item.values[at] !== undefined)
+  const tagText = at === null || !tag ? null : tag(at)
   const beyond = at !== null && shown.length === 0 ? (projections ?? []) : []
 
   return (
@@ -138,7 +140,7 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
               {beyond.map((projection) => (
                 <span key={projection.key}>
                   <i style={{ background: series.find((item) => item.key === projection.key)?.color }} />{projection.label}
-                  <b>{projection.text ?? format(projection.to)}</b>
+                  <b>{projection.text ?? format(projection.to)}{tagText && <em> [{tagText}]</em>}</b>
                 </span>
               ))}
               {series.length === 1
@@ -146,7 +148,7 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
                 : shown.map((item) => (
                   <span key={item.key}>
                     <i style={{ background: item.color }} />{item.label}
-                    <b>{format(item.values[at] ?? 0)}{share && atTotal > 0 && <em> · {Math.round(((item.values[at] ?? 0) / atTotal) * 100)}&nbsp;%</em>}</b>
+                    <b>{format(item.values[at] ?? 0)}{share && atTotal > 0 && <em> · {Math.round(((item.values[at] ?? 0) / atTotal) * 100)}&nbsp;%</em>}{tagText && <em> [{tagText}]</em>}</b>
                   </span>
                 ))}
               {footer?.(at)}

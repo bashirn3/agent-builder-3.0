@@ -81,6 +81,7 @@ function Chart({ report, data, t }: { report: MeasureReport; data: DeadlineWeeks
           { key: 'messaged', label: t.messaged, to: report.us, text: pct(report.us) },
           ...(held === null ? [] : [{ key: 'holdout', label: t.holdout, to: report.cleaned, text: pct(report.cleaned) }]),
         ]}
+        tag={(index) => (index < weeks.length ? t.realTag : t.projectedTag)}
         callouts={[
           { index: weeks.length, value: report.us, color: BLUE, text: pct(report.us), side: 'right' },
           ...(held === null ? [] : [{ index: weeks.length, value: report.cleaned, color: GREY, text: pct(report.cleaned), side: 'right' as const }]),
