@@ -85,9 +85,7 @@ export function HomePage() {
                       </span>
                     </div>
                     <span className="k1-rank__bar" aria-hidden="true"><span style={{ width: `${Math.min(1, rate ?? 0) * 100}%` }} /></span>
-                    {byDeadline
-                      ? <p className="k1-hint">{p.allContactsToDate(fmtRate(data.value.rate), fmtNum(data.value.converted), fmtNum(data.value.delivered_contacts))}</p>
-                      : <p className="k1-hint">{p.rateHint(fmtNum(data.value.converted), fmtNum(data.value.delivered_contacts))}</p>}
+                    {!byDeadline && <p className="k1-hint">{p.rateHint(fmtNum(data.value.converted), fmtNum(data.value.delivered_contacts))}</p>}
                   </>
                 )
               })()}
