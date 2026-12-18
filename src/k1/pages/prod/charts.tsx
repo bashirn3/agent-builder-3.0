@@ -37,15 +37,16 @@ export type AreaSeries = { key: string; label: string; color: string; values: nu
 
 // Chatbase "Chats started": smooth lines over fading fills, gridlines and no y axis. Several series overlay from
 // zero, largest drawn first so the smaller ones stay visible in front.
-export function AreaChart({ label, x: columns, series, share, footer, scale, format = fmtNum, domain }: {
+export function AreaChart({ label, x: columns, series, share, footer, scale, format = fmtNum, domain, straight }: {
   label: string
-  x: Array<{ key: string; label: string; sub?: string }>
+  x: Array<{ key: string; label: string; sub?: string; flag?: string }>
   series: AreaSeries[]
   share?: boolean
   footer?: (index: number) => ReactNode
   scale?: 'log'
   format?: (value: number) => string
   domain?: [number, number]
+  straight?: boolean
 }) {
   const id = useId()
   const hover = useHover(columns.length)
@@ -68,7 +69,7 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
     const line = points.map((value, index) => {
       if (index === 0) return `M ${xAt(0)} ${y(value)}`
       const mid = (xAt(index - 1) + xAt(index)) / 2
-      return `C ${mid} ${y(points[index - 1])} ${mid} ${y(value)} ${xAt(index)} ${y(value)}`
+      return straight ? `L ${xAt(index)} ${y(value)}` : `C ${mid} ${y(points[index - 1])} ${mid} ${y(value)} ${xAt(index)} ${y(value)}`
     }).join(' ')
     return { line, area: `${line} L ${xAt(points.length - 1)} ${height} L ${xAt(0)} ${height} Z` }
   }
@@ -107,6 +108,9 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
             )
           })}
         </svg>
+        {columns.map((column, index) => column.flag && series[0] && (
+          <span key={column.key} className="k1-area__dot k1-area__dot--open" title={column.flag} style={{ left: `${left(index)}%`, top: `${(y(series[0].values[index] ?? 0) / height) * 100}%`, borderColor: series[0].color }} />
+        ))}
         {at !== null && (
           <>
             <span className="k1-chart__cursor" style={{ left: `${left(at)}%` }} />
@@ -126,11 +130,12 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
           </>
         )}
       </div>
-      <div className={`k1-chart__axis${columns.some((column) => column.sub) ? ' k1-chart__axis--sub' : ''}`}>
+      <div className={`k1-chart__axis${columns.some((column) => column.sub || column.flag) ? ' k1-chart__axis--sub' : ''}`}>
         {ticks.map((index, position) => (
           <span key={columns[index].key} className={position === 0 || position === ticks.length - 1 || position === Math.floor(ticks.length / 2) ? 'is-key' : undefined} style={{ left: `${left(index)}%` }}>
             {columns[index].label}
             {columns[index].sub && <em>{columns[index].sub}</em>}
+            {columns[index].flag && <b>{columns[index].flag}</b>}
           </span>
         ))}
       </div>

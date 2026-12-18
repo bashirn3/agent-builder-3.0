@@ -35,9 +35,11 @@ export type DeadlineWeek = {
   booked: number
   people: number
   rate: number | null
-  notice_days?: number | null
-  holdout?: { booked: number; people: number; rate: number | null }
+  median_notice_days?: number | null
+  deadline_passed?: boolean
 }
+
+export type DeadlineShare = { booked: number; people: number; rate: number | null }
 
 export type HomeData = {
   status: { outreach_on: boolean; bot_on: boolean; stations_sending: number; stations_total: number; last_send_at: string | null; messages_today: number }
@@ -65,8 +67,9 @@ export type HomeData = {
       booked: number
       people: number
       rate: number | null
+      on_time?: DeadlineShare
       by_week?: DeadlineWeek[]
-      holdout?: { booked: number; people: number; rate: number | null }
+      holdout?: { booked: number; people: number; rate: number | null; on_time?: DeadlineShare }
     }
   }
   leads_left: { in_window: number; window: { min_days: number; max_days: number } }

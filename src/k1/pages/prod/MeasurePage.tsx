@@ -3,7 +3,7 @@ import { fetchMeasure, type Band, type MeasureReport, type Pair, type PastBand }
 import { locale, useCopy, type Copy } from '../../i18n'
 import { CheckCheck, MessageCircle, Users } from '../../ui/icons'
 import { AreaChart, RankTable, StatCard, type RankRow } from './charts'
-import { deadlineWeeks, type DeadlineWeeks } from './deadlineWeeks'
+import { deadlineWeeks, type DeadlineWeeks, type Share } from './deadlineWeeks'
 import { Card, CardsSkeleton, ErrorState, fmtDay, fmtNum, InfoTip, RefreshButton, useProdData } from './shared'
 
 const UPCOMING: Band[] = ['0-7', '7-14', '14-21', '21-30']
@@ -58,7 +58,7 @@ function RatePair({ title, daysLabel, bands, data, label, t }: {
 
 function ByWeek({ data, t }: { data: DeadlineWeeks; t: Copy['measure'] }) {
   const { weeks, holdout, messaged } = data
-  const note = (share: { booked: number; people: number; rate: number } | null) => share ? `${whole(share.rate * 100)} · ${t.byWeekTotals(share.booked, share.people)}` : undefined
+  const note = (share: Share | null) => share ? `${whole(share.rate * 100)} · ${t.byWeekTotals(share.booked, share.people)}` : undefined
   const series = [{ key: 'messaged', label: t.byWeekMessaged, color: '#2563eb', values: weeks.map((week) => week.rate * 100), note: note(messaged) }]
   if (holdout) series.push({ key: 'holdout', label: t.byWeekHoldout, color: '#94a3b8', values: weeks.map(() => holdout.rate * 100), note: note(holdout) })
   const noticeOf = (days: number | null) => days === null ? '' : t.noticeAbout(Math.max(1, Math.round(days)))
@@ -67,10 +67,11 @@ function ByWeek({ data, t }: { data: DeadlineWeeks; t: Copy['measure'] }) {
       <AreaChart
         label={t.byWeekTitle}
         domain={[0, 100]}
-        x={weeks.map((week) => ({ key: week.key, label: fmtDay(week.key), sub: noticeOf(week.notice) || undefined }))}
+        x={weeks.map((week) => ({ key: week.key, label: fmtDay(week.key), sub: noticeOf(week.notice) || undefined, flag: week.passed ? undefined : t.weekInProgress }))}
+        straight
         series={series}
         format={whole}
-        footer={(index) => <small>{t.byWeekFooter(weeks[index].booked, weeks[index].people, noticeOf(weeks[index].notice))}</small>}
+        footer={(index) => <small>{t.byWeekFooter(weeks[index].booked, weeks[index].people, weeks[index].passed ? '' : t.weekInProgress)}</small>}
       />
     </Card>
   )
