@@ -11,9 +11,8 @@ export function deadlineWeeks(byDeadline: unknown): DeadlineWeeks | null {
   const weeks: WeekPoint[] = []
   for (const raw of Array.isArray(byDeadline.by_week) ? byDeadline.by_week : []) {
     if (!isObject(raw) || typeof raw.week_start !== 'string') continue
-    const people = (num(raw.people) ?? 0) + (num(raw.late_people) ?? 0)
-    if (people <= 0) continue
-    weeks.push({ key: raw.week_start, rate: ((num(raw.booked) ?? 0) + (num(raw.late_booked) ?? 0)) / people })
+    const rate = isObject(raw.running) ? num(raw.running.rate) : null
+    if (rate !== null) weeks.push({ key: raw.week_start, rate })
   }
   weeks.sort((a, b) => a.key.localeCompare(b.key))
   return {

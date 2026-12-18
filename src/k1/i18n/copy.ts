@@ -371,7 +371,7 @@ export const en = {
     uplift: 'Uplift',
     measured: (value: string) => `measured ${value}`,
     chartTitle: 'Booked in window',
-    projected: 'Projected',
+    projected: 'projected',
   },
   calendar: {
     title: 'Bookings',
@@ -1414,7 +1414,7 @@ export const fi: Copy = {
     uplift: 'Nosto',
     measured: (value: string) => `mitattu ${value}`,
     chartTitle: 'Varattu ikkunassa',
-    projected: 'Ennuste',
+    projected: 'ennuste',
   },
   calendar: {
     title: 'Varaukset',

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { fmtNum } from './shared'
 
 const BLUES = ['#1d4ed8', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe']
@@ -33,11 +33,14 @@ function axisTicks(count: number) {
   return Array.from({ length: MAX_TICKS }, (_, step) => Math.round((step * (count - 1)) / (MAX_TICKS - 1)))
 }
 
-export type AreaSeries = { key: string; label: string; color: string; values: number[]; note?: string }
+export type AreaSeries = { key: string; label: string; color: string; values: number[]; note?: string; thin?: boolean }
+// A dotted continuation from a series' last value to `to` at the final column.
+export type AreaProjection = { key: string; label: string; to: number; text?: string }
+export type AreaCallout = { index: number; value: number; color: string; text: string; side: 'above' | 'right' }
 
 // Chatbase "Chats started": smooth lines over fading fills, gridlines and no y axis. Several series overlay from
 // zero, largest drawn first so the smaller ones stay visible in front.
-export function AreaChart({ label, x: columns, series, share, footer, scale, format = fmtNum, domain }: {
+export function AreaChart({ label, x: columns, series, share, footer, scale, format = fmtNum, domain, projections, callouts, room }: {
   label: string
   x: Array<{ key: string; label: string }>
   series: AreaSeries[]
@@ -46,6 +49,9 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
   scale?: 'log'
   format?: (value: number) => string
   domain?: [number, number]
+  projections?: AreaProjection[]
+  callouts?: AreaCallout[]
+  room?: boolean
 }) {
   const id = useId()
   const hover = useHover(columns.length)
@@ -78,9 +84,11 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
   const at = hover.index
   const atTotal = at === null ? 0 : sum(series.map((item) => item.values[at] ?? 0))
   const ticks = axisTicks(columns.length)
+  const shown = at === null ? [] : series.filter((item) => item.values[at] !== undefined)
+  const beyond = at !== null && shown.length === 0 ? (projections ?? []) : []
 
   return (
-    <figure className="k1-area" aria-label={label}>
+    <figure className={`k1-area${room ? ' k1-area--room' : ''}`} aria-label={label}>
       {series.length > 1 && (
         <figcaption className="k1-chart__legend">
           {series.map((item) => <span key={item.key}><i style={{ background: item.color }} />{item.label}{item.note && <b>{item.note}</b>}</span>)}
@@ -92,8 +100,8 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
           <defs>
             {series.map((item, index) => (
               <linearGradient key={item.key} id={`${id}-${index}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={item.color} stopOpacity={series.length > 1 ? 0.18 : 0.9} />
-                <stop offset="100%" stopColor={item.color} stopOpacity={series.length > 1 ? 0.02 : 0.04} />
+                <stop offset="0%" stopColor={item.color} stopOpacity={item.thin ? 0.08 : series.length > 1 ? 0.18 : 0.9} />
+                <stop offset="100%" stopColor={item.color} stopOpacity={item.thin ? 0.01 : series.length > 1 ? 0.02 : 0.04} />
               </linearGradient>
             ))}
           </defs>
@@ -102,20 +110,40 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
             return (
               <g key={item.key}>
                 <path d={area} fill={`url(#${id}-${series.indexOf(item)})`} />
-                <path d={line} fill="none" stroke={item.color} strokeWidth="2" vectorEffect="non-scaling-stroke" />
+                <path d={line} fill="none" stroke={item.color} strokeWidth={item.thin ? 1.25 : 2} vectorEffect="non-scaling-stroke" />
               </g>
             )
           })}
+          {projections?.map((projection) => {
+            const item = series.find((candidate) => candidate.key === projection.key)
+            const from = item ? item.values.length - 1 : -1
+            const to = columns.length - 1
+            if (!item || from < 0 || from >= to) return null
+            const mid = (xAt(from) + xAt(to)) / 2
+            return <path key={projection.key} d={`M ${xAt(from)} ${y(item.values[from])} C ${mid} ${y(item.values[from])} ${mid} ${y(projection.to)} ${xAt(to)} ${y(projection.to)}`} fill="none" stroke={item.color} strokeWidth="1.75" strokeLinecap="round" strokeDasharray="0.1 5" opacity="0.8" vectorEffect="non-scaling-stroke" />
+          })}
         </svg>
+        {callouts?.map((callout) => (
+          <span key={`${callout.index}-${callout.text}`}>
+            <span className="k1-area__pin" style={{ left: `${left(callout.index)}%`, top: `${(y(callout.value) / height) * 100}%`, background: callout.color }} />
+            <span className={`k1-area__callout is-${callout.side}`} style={{ left: `${left(callout.index)}%`, top: `${(y(callout.value) / height) * 100}%` }}>{callout.text}</span>
+          </span>
+        ))}
         {at !== null && (
           <>
             <span className="k1-chart__cursor" style={{ left: `${left(at)}%` }} />
-            {series.map((item) => <span key={item.key} className="k1-area__dot" style={{ left: `${left(at)}%`, top: `${(y(item.values[at] ?? 0) / height) * 100}%`, borderColor: item.color }} />)}
+            {shown.map((item) => <span key={item.key} className="k1-area__dot" style={{ left: `${left(at)}%`, top: `${(y(item.values[at] ?? 0) / height) * 100}%`, borderColor: item.color }} />)}
             <span className={`k1-chart__tip${left(at) > 60 ? ' is-left' : ''}`} style={{ left: `${left(at)}%` }}>
               <small>{columns[at].label}</small>
+              {beyond.map((projection) => (
+                <span key={projection.key}>
+                  <i style={{ background: series.find((item) => item.key === projection.key)?.color }} />{projection.label}
+                  <b>{projection.text ?? format(projection.to)}</b>
+                </span>
+              ))}
               {series.length === 1
                 ? <strong>{format(series[0].values[at] ?? 0)}</strong>
-                : series.map((item) => (
+                : shown.map((item) => (
                   <span key={item.key}>
                     <i style={{ background: item.color }} />{item.label}
                     <b>{format(item.values[at] ?? 0)}{share && atTotal > 0 && <em> · {Math.round(((item.values[at] ?? 0) / atTotal) * 100)}&nbsp;%</em>}</b>
@@ -134,7 +162,7 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
       <table className="k1-sr-only">
         <caption>{label}</caption>
         <thead><tr><th scope="col" />{series.map((item) => <th key={item.key} scope="col">{item.label}</th>)}</tr></thead>
-        <tbody>{columns.map((column, index) => <tr key={column.key}><th scope="row">{column.label}</th>{series.map((item) => <td key={item.key}>{item.values[index] ?? 0}</td>)}</tr>)}</tbody>
+        <tbody>{columns.map((column, index) => <tr key={column.key}><th scope="row">{column.label}</th>{series.map((item) => <td key={item.key}>{item.values[index] ?? projections?.find((projection) => projection.key === item.key)?.to ?? 0}</td>)}</tr>)}</tbody>
       </table>
     </figure>
   )
@@ -241,79 +269,6 @@ export function PieChart({ slices, label }: { slices: Array<{ key: string; label
           </li>
         ))}
       </ul>
-    </figure>
-  )
-}
-
-export type WindowFlat = { key: string; color: string; value: number; text: string; dashed?: boolean }
-export type WindowLegend = { label: string; color: string; dashed?: boolean }
-
-// One measured line over category columns (last point hollow), plus flat reference lines. Drawn at pixel size so text stays readable.
-export function WindowChart({ label, x: columns, values, color, flats, legend }: {
-  label: string
-  x: Array<{ key: string; label: string }>
-  values: number[]
-  color: string
-  flats: WindowFlat[]
-  legend: WindowLegend[]
-}) {
-  const box = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
-  useEffect(() => {
-    const node = box.current
-    if (!node) return
-    setWidth(node.clientWidth)
-    const watch = new ResizeObserver(() => setWidth(node.clientWidth))
-    watch.observe(node)
-    return () => watch.disconnect()
-  }, [])
-  const pad = { top: 24, right: 14, bottom: 28, left: 42 }
-  const height = width < 520 ? 230 : 290
-  const top = Math.max(20, Math.ceil(Math.max(0, ...values, ...flats.map((flat) => flat.value)) / 20) * 20)
-  const ticks = Array.from({ length: top / 20 + 1 }, (_, index) => index * 20)
-  const plotW = Math.max(0, width - pad.left - pad.right)
-  const plotH = height - pad.top - pad.bottom
-  const px = (index: number) => pad.left + ((index + 0.5) / columns.length) * plotW
-  const py = (value: number) => pad.top + plotH - (value / top) * plotH
-  const every = Math.max(1, Math.ceil(columns.length / Math.max(2, Math.floor(plotW / 56))))
-  const halo = { paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3, strokeLinejoin: 'round' } as const
-  return (
-    <figure className="k1-window" aria-label={label}>
-      <figcaption className="k1-chart__legend">
-        {legend.map((item) => <span key={item.label}><i className={item.dashed ? 'is-dashed' : undefined} style={item.dashed ? { borderColor: item.color } : { background: item.color }} />{item.label}</span>)}
-      </figcaption>
-      <div ref={box} className="k1-window__plot">
-        {width > 0 && (
-          <svg width={width} height={height} role="img" aria-hidden="true">
-            {ticks.map((tick) => (
-              <g key={tick}>
-                <line x1={pad.left} x2={width - pad.right} y1={py(tick)} y2={py(tick)} stroke="var(--k1-line-soft)" />
-                <text x={pad.left - 8} y={py(tick) + 4} textAnchor="end" fontSize="11.5" fill="var(--k1-muted)">{tick}%</text>
-              </g>
-            ))}
-            {flats.map((flat) => (
-              <g key={flat.key}>
-                <line x1={pad.left} x2={width - pad.right} y1={py(flat.value)} y2={py(flat.value)} stroke={flat.color} strokeWidth="2" strokeDasharray={flat.dashed ? '6 5' : undefined} />
-                <text x={pad.left + 6} y={py(flat.value) - 7} fontSize="11.5" fontWeight="600" fill={flat.color} {...halo}>{flat.text}</text>
-              </g>
-            ))}
-            {values.length > 1 && <polyline points={values.map((value, index) => `${px(index)},${py(value)}`).join(' ')} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
-            {values.map((value, index) => (
-              <g key={columns[index].key}>
-                <circle cx={px(index)} cy={py(value)} r="4.5" fill={index === values.length - 1 ? '#fff' : color} stroke={color} strokeWidth="2.5" />
-                <text x={px(index)} y={py(value) - 11} textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--k1-ink)" {...halo}>{Math.round(value)}%</text>
-              </g>
-            ))}
-            {columns.map((column, index) => index % every === 0 && (
-              <text key={column.key} x={px(index)} y={height - 8} textAnchor="middle" fontSize="11.5" fill="var(--k1-muted)">{column.label}</text>
-            ))}
-          </svg>
-        )}
-      </div>
-      <table className="k1-sr-only">
-        <caption>{label}</caption>
-        <tbody>{columns.map((column, index) => <tr key={column.key}><th scope="row">{column.label}</th><td>{Math.round(values[index] ?? 0)}%</td></tr>)}</tbody>
-      </table>
     </figure>
   )
 }

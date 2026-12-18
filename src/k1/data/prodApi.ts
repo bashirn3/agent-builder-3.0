@@ -37,6 +37,7 @@ export type DeadlineWeek = {
   people: number
   late_people?: number
   rate?: number | null
+  running?: { booked?: number; people?: number; rate: number | null }
   median_notice_days?: number | null
   deadline_passed?: boolean
 }

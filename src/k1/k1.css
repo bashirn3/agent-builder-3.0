@@ -1243,6 +1243,11 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
 .k1-area__plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .k1-chart__grid { position: absolute; left: 0; right: 0; height: 1px; background: var(--k1-line-soft); pointer-events: none; }
 .k1-chart__cursor { position: absolute; top: 0; bottom: 0; width: 1px; background: #93c5fd; pointer-events: none; }
+.k1-area--room .k1-area__plot, .k1-area--room .k1-chart__axis { margin-right: 56px; }
+.k1-area__pin { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 999px; pointer-events: none; }
+.k1-area__callout { position: absolute; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--k1-ink); white-space: nowrap; pointer-events: none; }
+.k1-area__callout.is-above { transform: translate(-50%, -26px); }
+.k1-area__callout.is-right { transform: translate(10px, -50%); }
 .k1-area__dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 999px; background: #fff; border: 2px solid #2563eb; pointer-events: none; }
 .k1-chart__tip { position: absolute; top: 8px; z-index: 2; display: grid; gap: 2px; min-width: 96px; margin-left: 12px; padding: 8px 10px; border: 1px solid var(--k1-line); border-radius: var(--k1-r-md); background: var(--k1-surface); box-shadow: var(--k1-shadow-md); font-size: 12.5px; pointer-events: none; white-space: nowrap; }
 .k1-chart__tip.is-left { transform: translateX(-100%); margin-left: -12px; }
@@ -1491,10 +1496,6 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
 .k1-measure__sync { margin: 0; }
 .k1-measure__chart-head { display: inline-flex; align-items: center; gap: 6px; }
 .k1-measure__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
-.k1-window { display: grid; gap: 10px; margin: 0; }
-.k1-window__plot { width: 100%; min-height: 230px; }
-.k1-window__plot svg { display: block; overflow: visible; }
-.k1-chart__legend i.is-dashed { width: 14px; height: 0; border-top: 2px dashed; border-radius: 0; background: none; }
 .k1-rank--grey .k1-rank__bar span { background: #a1a1aa; }
 .k1-stat-card { position: relative; }
 .k1-stat-card__info { position: absolute; top: 8px; right: 8px; }

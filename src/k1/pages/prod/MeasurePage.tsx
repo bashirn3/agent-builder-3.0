@@ -2,7 +2,7 @@ import { prodApi } from '../../data/prodApi'
 import { fetchMeasure, type Band, type MeasureReport, type Pair, type PastBand } from '../../data/measureApi'
 import { locale, useCopy, type Copy } from '../../i18n'
 import { CheckCheck, MessageCircle, Users } from '../../ui/icons'
-import { RankTable, StatCard, WindowChart, type RankRow } from './charts'
+import { AreaChart, RankTable, StatCard, type RankRow } from './charts'
 import { deadlineWeeks, type DeadlineWeeks } from './deadlineWeeks'
 import { Card, CardsSkeleton, ErrorState, fmtDay, RefreshButton, useProdData } from './shared'
 
@@ -57,24 +57,36 @@ function RatePair({ title, daysLabel, bands, data, label, t }: {
   )
 }
 
-const BLUE = '#2563eb'
+const BLUE = '#1d4ed8'
 const GREY = '#94a3b8'
 
 function Chart({ report, data, t }: { report: MeasureReport; data: DeadlineWeeks; t: Copy['measure'] }) {
-  const flats = [
-    { key: 'us', color: BLUE, value: report.us, text: pct(report.us), dashed: true },
-    { key: 'cleaned', color: GREY, value: report.cleaned, text: pct(report.cleaned), dashed: true },
-    ...(data.holdout === null ? [] : [{ key: 'holdout', color: GREY, value: data.holdout * 100, text: whole(data.holdout * 100) }]),
-  ]
+  const { weeks, holdout } = data
+  const measured = weeks.map((week) => week.rate * 100)
+  const lastIndex = weeks.length - 1
+  const held = holdout === null ? null : holdout * 100
+  const top = Math.ceil((Math.max(...measured, report.us, report.cleaned, held ?? 0) * 1.25) / 10) * 10
   return (
     <Card title={t.chartTitle}>
-      <WindowChart
+      <AreaChart
         label={t.chartTitle}
-        x={data.weeks.map((week) => ({ key: week.key, label: fmtDay(week.key) }))}
-        values={data.weeks.map((week) => week.rate * 100)}
-        color={BLUE}
-        flats={flats}
-        legend={[{ label: t.messaged, color: BLUE }, { label: t.holdout, color: GREY }, { label: t.projected, color: GREY, dashed: true }]}
+        room
+        domain={[0, top]}
+        x={[...weeks.map((week) => ({ key: week.key, label: fmtDay(week.key) })), { key: 'projected', label: t.projected }]}
+        series={[
+          { key: 'messaged', label: t.messaged, color: BLUE, values: measured },
+          ...(held === null ? [] : [{ key: 'holdout', label: t.holdout, color: GREY, values: weeks.map(() => held), thin: true }]),
+        ]}
+        format={whole}
+        projections={[
+          { key: 'messaged', label: t.messaged, to: report.us, text: pct(report.us) },
+          ...(held === null ? [] : [{ key: 'holdout', label: t.holdout, to: report.cleaned, text: pct(report.cleaned) }]),
+        ]}
+        callouts={[
+          { index: lastIndex, value: measured[lastIndex], color: BLUE, text: whole(measured[lastIndex]), side: 'above' },
+          { index: weeks.length, value: report.us, color: BLUE, text: pct(report.us), side: 'right' },
+          ...(held === null ? [] : [{ index: weeks.length, value: report.cleaned, color: GREY, text: pct(report.cleaned), side: 'right' as const }]),
+        ]}
       />
     </Card>
   )
