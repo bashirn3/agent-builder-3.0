@@ -1,34 +1,24 @@
-// Reads value.by_deadline from the home feed. Field names are read leniently so a renamed field
-// hides the chart instead of breaking the Measure page.
-export type Share = { booked: number; people: number; rate: number }
-export type WeekPoint = Share & { key: string; notice: number | null; passed: boolean }
-export type DeadlineWeeks = { weeks: WeekPoint[]; holdout: Share | null; messaged: Share | null }
+// Reads value.by_deadline from the home feed. Missing fields hide the figure instead of breaking the Measure page.
+export type WeekPoint = { key: string; rate: number }
+export type DeadlineWeeks = { weeks: WeekPoint[]; messaged: number | null; holdout: number | null }
 
 type Loose = Record<string, unknown>
 const isObject = (value: unknown): value is Loose => typeof value === 'object' && value !== null
 const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 
-function share(value: unknown): Share | null {
-  if (!isObject(value)) return null
-  const booked = num(value.booked) ?? 0
-  const people = num(value.people)
-  if (people !== null && people > 0) return { booked, people, rate: booked / people }
-  return null
-}
-
 export function deadlineWeeks(byDeadline: unknown): DeadlineWeeks | null {
-  if (!isObject(byDeadline) || !Array.isArray(byDeadline.by_week)) return null
+  if (!isObject(byDeadline)) return null
   const weeks: WeekPoint[] = []
-  for (const raw of byDeadline.by_week) {
-    if (!isObject(raw)) continue
-    const key = [raw.week_start, raw.week, raw.deadline_week].find((value): value is string => typeof value === 'string')
-    const row = share(raw) ?? share(raw.on_time)
-    if (!key || !row) continue
-    const notice = [raw.median_notice_days, raw.notice_days].map(num).find((value) => value !== null) ?? null
-    weeks.push({ key, ...row, notice, passed: raw.deadline_passed !== false })
+  for (const raw of Array.isArray(byDeadline.by_week) ? byDeadline.by_week : []) {
+    if (!isObject(raw) || typeof raw.week_start !== 'string') continue
+    const people = (num(raw.people) ?? 0) + (num(raw.late_people) ?? 0)
+    if (people <= 0) continue
+    weeks.push({ key: raw.week_start, rate: ((num(raw.booked) ?? 0) + (num(raw.late_booked) ?? 0)) / people })
   }
-  if (!weeks.length) return null
   weeks.sort((a, b) => a.key.localeCompare(b.key))
-  const holdout = isObject(byDeadline.holdout) ? share(byDeadline.holdout.on_time) : null
-  return { weeks, holdout, messaged: share(byDeadline.on_time) }
+  return {
+    weeks,
+    messaged: num(byDeadline.rate),
+    holdout: isObject(byDeadline.holdout) ? num(byDeadline.holdout.rate) : null,
+  }
 }

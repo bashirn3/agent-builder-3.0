@@ -33,8 +33,10 @@ export type NeedsYou = { kind: 'batch_waiting' | 'handoff' | 'delivery_failed' |
 export type DeadlineWeek = {
   week_start: string
   booked: number
+  late_booked?: number
   people: number
-  rate: number | null
+  late_people?: number
+  rate?: number | null
   median_notice_days?: number | null
   deadline_passed?: boolean
 }

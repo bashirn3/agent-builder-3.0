@@ -1,13 +1,13 @@
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { fmtNum } from './shared'
 
 const BLUES = ['#1d4ed8', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe']
 
-export function StatCard({ icon, label, tag, value, hint, info }: { icon?: ReactNode; label: string; tag?: string; value: ReactNode; hint?: ReactNode; info?: ReactNode }) {
+export function StatCard({ icon, label, value, hint, info }: { icon?: ReactNode; label: string; value: ReactNode; hint?: ReactNode; info?: ReactNode }) {
   return (
     <div className="k1-stat-card">
       {info && <span className="k1-stat-card__info">{info}</span>}
-      <span className="k1-stat-card__label">{icon}{label}{tag && <em className="k1-stat-card__tag">{tag}</em>}</span>
+      <span className="k1-stat-card__label">{icon}{label}</span>
       <strong className="k1-stat-card__value">{value}</strong>
       {hint && <small className="k1-stat-card__hint">{hint}</small>}
     </div>
@@ -37,16 +37,15 @@ export type AreaSeries = { key: string; label: string; color: string; values: nu
 
 // Chatbase "Chats started": smooth lines over fading fills, gridlines and no y axis. Several series overlay from
 // zero, largest drawn first so the smaller ones stay visible in front.
-export function AreaChart({ label, x: columns, series, share, footer, scale, format = fmtNum, domain, straight }: {
+export function AreaChart({ label, x: columns, series, share, footer, scale, format = fmtNum, domain }: {
   label: string
-  x: Array<{ key: string; label: string; sub?: string; flag?: string }>
+  x: Array<{ key: string; label: string }>
   series: AreaSeries[]
   share?: boolean
   footer?: (index: number) => ReactNode
   scale?: 'log'
   format?: (value: number) => string
   domain?: [number, number]
-  straight?: boolean
 }) {
   const id = useId()
   const hover = useHover(columns.length)
@@ -69,7 +68,7 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
     const line = points.map((value, index) => {
       if (index === 0) return `M ${xAt(0)} ${y(value)}`
       const mid = (xAt(index - 1) + xAt(index)) / 2
-      return straight ? `L ${xAt(index)} ${y(value)}` : `C ${mid} ${y(points[index - 1])} ${mid} ${y(value)} ${xAt(index)} ${y(value)}`
+      return `C ${mid} ${y(points[index - 1])} ${mid} ${y(value)} ${xAt(index)} ${y(value)}`
     }).join(' ')
     return { line, area: `${line} L ${xAt(points.length - 1)} ${height} L ${xAt(0)} ${height} Z` }
   }
@@ -108,9 +107,6 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
             )
           })}
         </svg>
-        {columns.map((column, index) => column.flag && series[0] && (
-          <span key={column.key} className="k1-area__dot k1-area__dot--open" title={column.flag} style={{ left: `${left(index)}%`, top: `${(y(series[0].values[index] ?? 0) / height) * 100}%`, borderColor: series[0].color }} />
-        ))}
         {at !== null && (
           <>
             <span className="k1-chart__cursor" style={{ left: `${left(at)}%` }} />
@@ -130,13 +126,9 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
           </>
         )}
       </div>
-      <div className={`k1-chart__axis${columns.some((column) => column.sub || column.flag) ? ' k1-chart__axis--sub' : ''}`}>
+      <div className="k1-chart__axis">
         {ticks.map((index, position) => (
-          <span key={columns[index].key} className={position === 0 || position === ticks.length - 1 || position === Math.floor(ticks.length / 2) ? 'is-key' : undefined} style={{ left: `${left(index)}%` }}>
-            {columns[index].label}
-            {columns[index].sub && <em>{columns[index].sub}</em>}
-            {columns[index].flag && <b>{columns[index].flag}</b>}
-          </span>
+          <span key={columns[index].key} className={position === 0 || position === ticks.length - 1 || position === Math.floor(ticks.length / 2) ? 'is-key' : undefined} style={{ left: `${left(index)}%` }}>{columns[index].label}</span>
         ))}
       </div>
       <table className="k1-sr-only">
@@ -249,6 +241,79 @@ export function PieChart({ slices, label }: { slices: Array<{ key: string; label
           </li>
         ))}
       </ul>
+    </figure>
+  )
+}
+
+export type WindowFlat = { key: string; color: string; value: number; text: string; dashed?: boolean }
+export type WindowLegend = { label: string; color: string; dashed?: boolean }
+
+// One measured line over category columns (last point hollow), plus flat reference lines. Drawn at pixel size so text stays readable.
+export function WindowChart({ label, x: columns, values, color, flats, legend }: {
+  label: string
+  x: Array<{ key: string; label: string }>
+  values: number[]
+  color: string
+  flats: WindowFlat[]
+  legend: WindowLegend[]
+}) {
+  const box = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    const node = box.current
+    if (!node) return
+    setWidth(node.clientWidth)
+    const watch = new ResizeObserver(() => setWidth(node.clientWidth))
+    watch.observe(node)
+    return () => watch.disconnect()
+  }, [])
+  const pad = { top: 24, right: 14, bottom: 28, left: 42 }
+  const height = width < 520 ? 230 : 290
+  const top = Math.max(20, Math.ceil(Math.max(0, ...values, ...flats.map((flat) => flat.value)) / 20) * 20)
+  const ticks = Array.from({ length: top / 20 + 1 }, (_, index) => index * 20)
+  const plotW = Math.max(0, width - pad.left - pad.right)
+  const plotH = height - pad.top - pad.bottom
+  const px = (index: number) => pad.left + ((index + 0.5) / columns.length) * plotW
+  const py = (value: number) => pad.top + plotH - (value / top) * plotH
+  const every = Math.max(1, Math.ceil(columns.length / Math.max(2, Math.floor(plotW / 56))))
+  const halo = { paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3, strokeLinejoin: 'round' } as const
+  return (
+    <figure className="k1-window" aria-label={label}>
+      <figcaption className="k1-chart__legend">
+        {legend.map((item) => <span key={item.label}><i className={item.dashed ? 'is-dashed' : undefined} style={item.dashed ? { borderColor: item.color } : { background: item.color }} />{item.label}</span>)}
+      </figcaption>
+      <div ref={box} className="k1-window__plot">
+        {width > 0 && (
+          <svg width={width} height={height} role="img" aria-hidden="true">
+            {ticks.map((tick) => (
+              <g key={tick}>
+                <line x1={pad.left} x2={width - pad.right} y1={py(tick)} y2={py(tick)} stroke="var(--k1-line-soft)" />
+                <text x={pad.left - 8} y={py(tick) + 4} textAnchor="end" fontSize="11.5" fill="var(--k1-muted)">{tick}%</text>
+              </g>
+            ))}
+            {flats.map((flat) => (
+              <g key={flat.key}>
+                <line x1={pad.left} x2={width - pad.right} y1={py(flat.value)} y2={py(flat.value)} stroke={flat.color} strokeWidth="2" strokeDasharray={flat.dashed ? '6 5' : undefined} />
+                <text x={pad.left + 6} y={py(flat.value) - 7} fontSize="11.5" fontWeight="600" fill={flat.color} {...halo}>{flat.text}</text>
+              </g>
+            ))}
+            {values.length > 1 && <polyline points={values.map((value, index) => `${px(index)},${py(value)}`).join(' ')} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
+            {values.map((value, index) => (
+              <g key={columns[index].key}>
+                <circle cx={px(index)} cy={py(value)} r="4.5" fill={index === values.length - 1 ? '#fff' : color} stroke={color} strokeWidth="2.5" />
+                <text x={px(index)} y={py(value) - 11} textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--k1-ink)" {...halo}>{Math.round(value)}%</text>
+              </g>
+            ))}
+            {columns.map((column, index) => index % every === 0 && (
+              <text key={column.key} x={px(index)} y={height - 8} textAnchor="middle" fontSize="11.5" fill="var(--k1-muted)">{column.label}</text>
+            ))}
+          </svg>
+        )}
+      </div>
+      <table className="k1-sr-only">
+        <caption>{label}</caption>
+        <tbody>{columns.map((column, index) => <tr key={column.key}><th scope="row">{column.label}</th><td>{Math.round(values[index] ?? 0)}%</td></tr>)}</tbody>
+      </table>
     </figure>
   )
 }

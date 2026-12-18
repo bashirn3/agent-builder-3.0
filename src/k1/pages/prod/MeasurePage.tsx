@@ -2,15 +2,16 @@ import { prodApi } from '../../data/prodApi'
 import { fetchMeasure, type Band, type MeasureReport, type Pair, type PastBand } from '../../data/measureApi'
 import { locale, useCopy, type Copy } from '../../i18n'
 import { CheckCheck, MessageCircle, Users } from '../../ui/icons'
-import { AreaChart, RankTable, StatCard, type RankRow } from './charts'
-import { deadlineWeeks, type DeadlineWeeks, type Share } from './deadlineWeeks'
-import { Card, CardsSkeleton, ErrorState, fmtDay, fmtNum, InfoTip, RefreshButton, useProdData } from './shared'
+import { RankTable, StatCard, WindowChart, type RankRow } from './charts'
+import { deadlineWeeks, type DeadlineWeeks } from './deadlineWeeks'
+import { Card, CardsSkeleton, ErrorState, fmtDay, RefreshButton, useProdData } from './shared'
 
 const UPCOMING: Band[] = ['0-7', '7-14', '14-21', '21-30']
 const PAST: PastBand[] = ['1-7', '8-14', '15-21', '22-30', '31-40']
 const dash = (band: string) => band.replace('-', '–')
 const pct = (value: number) => `${value.toFixed(1)}%`
-const whole = (value: number) => `${value.toLocaleString(locale(), { maximumFractionDigits: 0 })} %`
+const whole = (value: number) => `${Math.round(value)}%`
+const points = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value)}`
 
 // "6:51am UK, Friday 4 December 2026" in English, "19.30 FI, maanantaina 7. joulukuuta 2026" in Finnish.
 function stamp(iso: string, zone: string, label: string) {
@@ -56,54 +57,48 @@ function RatePair({ title, daysLabel, bands, data, label, t }: {
   )
 }
 
-function ByWeek({ data, t }: { data: DeadlineWeeks; t: Copy['measure'] }) {
-  const { weeks, holdout, messaged } = data
-  const note = (share: Share | null) => share ? `${whole(share.rate * 100)} · ${t.byWeekTotals(share.booked, share.people)}` : undefined
-  const series = [{ key: 'messaged', label: t.byWeekMessaged, color: '#2563eb', values: weeks.map((week) => week.rate * 100), note: note(messaged) }]
-  if (holdout) series.push({ key: 'holdout', label: t.byWeekHoldout, color: '#94a3b8', values: weeks.map(() => holdout.rate * 100), note: note(holdout) })
-  const noticeOf = (days: number | null) => days === null ? '' : t.noticeAbout(Math.max(1, Math.round(days)))
+const BLUE = '#2563eb'
+const GREY = '#94a3b8'
+
+function Chart({ report, data, t }: { report: MeasureReport; data: DeadlineWeeks; t: Copy['measure'] }) {
+  const flats = [
+    { key: 'us', color: BLUE, value: report.us, text: pct(report.us), dashed: true },
+    { key: 'cleaned', color: GREY, value: report.cleaned, text: pct(report.cleaned), dashed: true },
+    ...(data.holdout === null ? [] : [{ key: 'holdout', color: GREY, value: data.holdout * 100, text: whole(data.holdout * 100) }]),
+  ]
   return (
-    <Card title={t.byWeekTitle} aside={<span className="k1-measure__chart-head"><span className="k1-hint">{t.byWeekRange}</span><InfoTip label={t.moreInfo} text={t.byWeekInfo} /></span>}>
-      <AreaChart
-        label={t.byWeekTitle}
-        domain={[0, 100]}
-        x={weeks.map((week) => ({ key: week.key, label: fmtDay(week.key), sub: noticeOf(week.notice) || undefined, flag: week.passed ? undefined : t.weekInProgress }))}
-        straight
-        series={series}
-        format={whole}
-        footer={(index) => <small>{t.byWeekFooter(weeks[index].booked, weeks[index].people, weeks[index].passed ? '' : t.weekInProgress)}</small>}
+    <Card title={t.chartTitle}>
+      <WindowChart
+        label={t.chartTitle}
+        x={data.weeks.map((week) => ({ key: week.key, label: fmtDay(week.key) }))}
+        values={data.weeks.map((week) => week.rate * 100)}
+        color={BLUE}
+        flats={flats}
+        legend={[{ label: t.messaged, color: BLUE }, { label: t.holdout, color: GREY }, { label: t.projected, color: GREY, dashed: true }]}
       />
     </Card>
   )
 }
 
 function View({ report, weeks, weeksLoading, t }: { report: MeasureReport; weeks: DeadlineWeeks | null; weeksLoading: boolean; t: Copy['measure'] }) {
+  const measuredMessaged = weeks?.messaged == null ? null : Math.round(weeks.messaged * 100)
+  const measuredHoldout = weeks?.holdout == null ? null : Math.round(weeks.holdout * 100)
+  const measured = (value: string | null) => value === null ? '\u00a0' : t.measured(value)
   return (
     <>
       {!report.ok_sync && <p className="k1-prod-note" role="note">{t.syncWarning}</p>}
-      {weeksLoading ? <CardsSkeleton /> : weeks && <ByWeek data={weeks} t={t} />}
-
       <div className="k1-stat-cards k1-stat-cards--three k1-measure__cards">
-        <StatCard icon={<MessageCircle size={14} />} label={t.bookings} value={fmtNum(report.booked)} hint={t.bookingsHint(report.bookedChat)} info={<InfoTip label={t.moreInfo} text={t.bookingsInfo} />} />
-        <StatCard icon={<Users size={14} />} label={t.cleanedNatural} tag={t.projection} value={pct(report.cleaned)} hint={t.cleanedNaturalHint} info={<InfoTip label={t.moreInfo} text={t.cleanedNaturalInfo} />} />
-        <StatCard icon={<CheckCheck size={14} />} label={t.outreachGroup} tag={t.projection} value={pct(report.us)} hint={t.outreachGroupHint} info={<InfoTip label={t.moreInfo} text={t.outreachGroupInfo} />} />
+        <StatCard icon={<MessageCircle size={14} />} label={t.messaged} value={pct(report.us)} hint={measured(measuredMessaged === null ? null : whole(measuredMessaged))} />
+        <StatCard icon={<Users size={14} />} label={t.holdout} value={pct(report.cleaned)} hint={measured(measuredHoldout === null ? null : whole(measuredHoldout))} />
+        <StatCard
+          icon={<CheckCheck size={14} />}
+          label={t.uplift}
+          value={points(Math.round(report.us - report.cleaned))}
+          hint={measured(measuredMessaged === null || measuredHoldout === null ? null : points(measuredMessaged - measuredHoldout))}
+        />
       </div>
 
-      {report.series && report.series.length > 0 && (
-        <Card title={t.trendTitle} aside={<span className="k1-measure__chart-head"><span className="k1-hint">{t.trendRange}</span><InfoTip label={t.moreInfo} text={t.trendNote} /></span>}>
-          <AreaChart
-            label={t.trendTitle}
-            domain={[30, 80]}
-            x={report.series.map((point) => ({ key: point.day, label: fmtDay(point.day) }))}
-            series={[
-              { key: 'us', label: t.outreachGroup, color: '#2563eb', values: report.series.map((point) => point.us) },
-              { key: 'cleaned', label: t.cleanedNatural, color: '#94a3b8', values: report.series.map((point) => point.cleaned) },
-            ]}
-            format={pct}
-            footer={(index) => <small>{t.trendBookings(fmtNum(report.series![index].booked))}</small>}
-          />
-        </Card>
-      )}
+      {weeksLoading ? <CardsSkeleton /> : weeks && weeks.weeks.length > 0 && <Chart report={report} data={weeks} t={t} />}
 
       <RatePair title={t.upcoming} daysLabel={t.daysToInspection} bands={UPCOMING} data={report.table} label={(band) => t.days(dash(band))} t={t} />
       <RatePair title={t.pastDue} daysLabel={t.daysPast} bands={PAST} data={report.past} label={dash} t={t} />
@@ -123,7 +118,6 @@ export function MeasurePage() {
       <header className="k1-prod-head">
         <div className="k1-prod-head__text">
           <div className="k1-prod-head__title"><h1 className="k1-page-title">{m.title}</h1></div>
-          <p className="k1-prod-head__sub">{m.describe}</p>
         </div>
         <div className="k1-prod-head__end">
           <RefreshButton onClick={() => { reload(); home.reload() }} busy={refreshing || home.refreshing} />
