@@ -1416,6 +1416,7 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
   .k1-prod-head__end .k1-segmented button { height: 38px; }
   .k1-stat-cards, .k1-stat-cards--five { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .k1-stat-cards.k1-measure__cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .k1-measure__cards .k1-stat-card__label { padding-right: 20px; }
   .k1-stat-card { padding: 12px 14px 14px; }
   .k1-prod-grid--two { grid-template-columns: 1fr; }
   .k1-area__plot, .k1-barchart__plot { height: 180px; }

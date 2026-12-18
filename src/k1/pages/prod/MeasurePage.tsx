@@ -4,14 +4,14 @@ import { locale, useCopy, type Copy } from '../../i18n'
 import { CheckCheck, MessageCircle, Users } from '../../ui/icons'
 import { AreaChart, RankTable, StatCard, type RankRow } from './charts'
 import { deadlineWeeks, type DeadlineWeeks } from './deadlineWeeks'
-import { Card, CardsSkeleton, ErrorState, fmtDay, RefreshButton, useProdData } from './shared'
+import { Card, CardsSkeleton, ErrorState, fmtDay, InfoTip, RefreshButton, useProdData } from './shared'
 
 const UPCOMING: Band[] = ['0-7', '7-14', '14-21', '21-30']
 const PAST: PastBand[] = ['1-7', '8-14', '15-21', '22-30', '31-40']
 const dash = (band: string) => band.replace('-', '–')
 const pct = (value: number) => `${value.toFixed(1)}%`
 const whole = (value: number) => `${Math.round(value)}%`
-const points = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value)}`
+const points = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value)}pp`
 
 // "6:51am UK, Friday 4 December 2026" in English, "19.30 FI, maanantaina 7. joulukuuta 2026" in Finnish.
 function stamp(iso: string, zone: string, label: string) {
@@ -100,11 +100,12 @@ function View({ report, weeks, weeksLoading, t }: { report: MeasureReport; weeks
     <>
       {!report.ok_sync && <p className="k1-prod-note" role="note">{t.syncWarning}</p>}
       <div className="k1-stat-cards k1-stat-cards--three k1-measure__cards">
-        <StatCard icon={<MessageCircle size={14} />} label={t.messaged} value={pct(report.us)} hint={measured(measuredMessaged === null ? null : whole(measuredMessaged))} />
-        <StatCard icon={<Users size={14} />} label={t.holdout} value={pct(report.cleaned)} hint={measured(measuredHoldout === null ? null : whole(measuredHoldout))} />
+        <StatCard icon={<MessageCircle size={14} />} label={t.messaged} info={<InfoTip label={t.moreInfo} text={t.messagedInfo} />} value={pct(report.us)} hint={measured(measuredMessaged === null ? null : whole(measuredMessaged))} />
+        <StatCard icon={<Users size={14} />} label={t.holdout} info={<InfoTip label={t.moreInfo} text={t.holdoutInfo} />} value={pct(report.cleaned)} hint={measured(measuredHoldout === null ? null : whole(measuredHoldout))} />
         <StatCard
           icon={<CheckCheck size={14} />}
           label={t.uplift}
+          info={<InfoTip label={t.moreInfo} text={t.upliftInfo} />}
           value={points(Math.round(report.us - report.cleaned))}
           hint={measured(measuredMessaged === null || measuredHoldout === null ? null : points(measuredMessaged - measuredHoldout))}
         />
