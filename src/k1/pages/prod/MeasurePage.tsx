@@ -63,7 +63,6 @@ const GREY = '#94a3b8'
 function Chart({ report, data, t }: { report: MeasureReport; data: DeadlineWeeks; t: Copy['measure'] }) {
   const { weeks, holdout } = data
   const measured = weeks.map((week) => week.rate * 100)
-  const lastIndex = weeks.length - 1
   const held = holdout === null ? null : holdout * 100
   const top = Math.ceil((Math.max(...measured, report.us, report.cleaned, held ?? 0) * 1.25) / 10) * 10
   return (
@@ -83,7 +82,6 @@ function Chart({ report, data, t }: { report: MeasureReport; data: DeadlineWeeks
           ...(held === null ? [] : [{ key: 'holdout', label: t.holdout, to: report.cleaned, text: pct(report.cleaned) }]),
         ]}
         callouts={[
-          { index: lastIndex, value: measured[lastIndex], color: BLUE, text: whole(measured[lastIndex]), side: 'above' },
           { index: weeks.length, value: report.us, color: BLUE, text: pct(report.us), side: 'right' },
           ...(held === null ? [] : [{ index: weeks.length, value: report.cleaned, color: GREY, text: pct(report.cleaned), side: 'right' as const }]),
         ]}
