@@ -375,7 +375,7 @@ export const en = {
     uplift: 'Uplift',
     measured: (value: string) => `measured ${value}`,
     measuredSoFar: (value: string) => `${value} measured so far`,
-    realTag: 'real',
+    realTag: 'measured',
     projectedTag: 'projected',
     chartTitle: 'Booked in window',
     projected: 'projected',

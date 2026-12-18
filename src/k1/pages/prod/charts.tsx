@@ -140,7 +140,7 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
               {beyond.map((projection) => (
                 <span key={projection.key}>
                   <i style={{ background: series.find((item) => item.key === projection.key)?.color }} />{projection.label}
-                  <b>{projection.text ?? format(projection.to)}{tagText && <em> [{tagText}]</em>}</b>
+                  <b>{projection.text ?? format(projection.to)}{tagText && <em> {tagText}</em>}</b>
                 </span>
               ))}
               {series.length === 1
@@ -148,7 +148,7 @@ export function AreaChart({ label, x: columns, series, share, footer, scale, for
                 : shown.map((item) => (
                   <span key={item.key}>
                     <i style={{ background: item.color }} />{item.label}
-                    <b>{format(item.values[at] ?? 0)}{share && atTotal > 0 && <em> · {Math.round(((item.values[at] ?? 0) / atTotal) * 100)}&nbsp;%</em>}{tagText && <em> [{tagText}]</em>}</b>
+                    <b>{format(item.values[at] ?? 0)}{share && atTotal > 0 && <em> · {Math.round(((item.values[at] ?? 0) / atTotal) * 100)}&nbsp;%</em>}{tagText && <em> {tagText}</em>}</b>
                   </span>
                 ))}
               {footer?.(at)}
