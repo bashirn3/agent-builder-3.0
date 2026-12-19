@@ -18,8 +18,20 @@ function parseTs(value) {
   return Number.isNaN(stamp.getTime()) ? null : stamp
 }
 
+const helsinkiFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Helsinki', year: 'numeric', month: '2-digit', day: '2-digit' })
+
 function helsinkiDay(date) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Helsinki', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
+  return helsinkiFormat.format(date)
+}
+
+const dayStarts = new Map()
+
+function helsinkiStart(day) {
+  if (!dayStarts.has(day)) {
+    const guess = Date.parse(`${day}T00:00:00Z`) - 2 * 3600000
+    dayStarts.set(day, helsinkiDay(new Date(guess - 1)) === day ? guess - 3600000 : guess)
+  }
+  return dayStarts.get(day)
 }
 
 function bandOf(days) {
@@ -53,11 +65,35 @@ function naturalMember(row) {
   return row.holdout || !sentBefore
 }
 
+// Observed time runs from `from` to `to`, stops at the end of the deadline day, and each Helsinki day
+// counts in the band for that day's days-to-deadline. A leave counts only on or before the deadline day.
+function observe(deadline, from, to, leftAt) {
+  const stop = Math.min(to.getTime(), helsinkiStart(addDays(deadline, 1)))
+  const spans = []
+  let at = from.getTime()
+  let day = helsinkiDay(from)
+  while (at < stop) {
+    const next = Math.min(stop, helsinkiStart(addDays(day, 1)))
+    spans.push([bandOf(dayDiff(deadline, day)), (next - at) / 86400000])
+    at = next
+    day = addDays(day, 1)
+  }
+  const leftDay = leftAt ? helsinkiDay(leftAt) : null
+  const left = leftDay && leftDay <= deadline ? bandOf(dayDiff(deadline, leftDay)) : null
+  return { spans, left }
+}
+
+const WATCH_FROM = new Date(ANCHOR.getTime() - 86400000)
+
 function naturalExposure(row, asof) {
-  if (row.leftAt && row.leftAt < ANCHOR) return [1, true]
+  if (row.leftAt && row.leftAt < ANCHOR) {
+    const leftDay = helsinkiDay(row.leftAt)
+    if (leftDay > row.deadline) return { spans: [], left: null }
+    const band = bandOf(dayDiff(row.deadline, leftDay))
+    return { spans: [[band, 1]], left: band }
+  }
   const leftBy = Boolean(row.leftAt && row.leftAt <= asof)
-  const end = leftBy ? row.leftAt : asof
-  return [1 + (end - ANCHOR) / 86400000, leftBy]
+  return observe(row.deadline, WATCH_FROM, leftBy ? row.leftAt : asof, leftBy ? row.leftAt : null)
 }
 
 function usMember(row) {
@@ -66,28 +102,25 @@ function usMember(row) {
 }
 
 function usExposure(row, asof) {
-  if (row.leftAt && row.leftAt > row.sentAt && row.leftAt <= asof) return [(row.leftAt - row.sentAt) / 86400000, true]
-  return [(asof - row.sentAt) / 86400000, false]
+  const leftBy = Boolean(row.leftAt && row.leftAt > row.sentAt && row.leftAt <= asof)
+  return observe(row.deadline, row.sentAt, leftBy ? row.leftAt : asof, leftBy ? row.leftAt : null)
 }
 
 function cleanedExposure(row, asof) {
   if (row.sentAt && row.sentAt >= ANCHOR) {
     if (row.leftAt && row.leftAt <= row.sentAt) return naturalExposure(row, asof)
-    return [1 + (row.sentAt - ANCHOR) / 86400000, false]
+    return observe(row.deadline, WATCH_FROM, row.sentAt < asof ? row.sentAt : asof, null)
   }
   return naturalExposure(row, asof)
 }
 
-function compound(rows, member, daysOf, exposure, asof) {
+function compound(rows, member, exposure, asof) {
   const buckets = Object.fromEntries(WIDTHS.map(([name]) => [name, { leavers: 0, days: 0 }]))
   for (const row of rows) {
     if (!member(row)) continue
-    const band = bandOf(daysOf(row))
-    if (!buckets[band]) continue
-    let [span, leaver] = exposure(row, asof)
-    if (span < 0) span = 0
-    buckets[band].days += span
-    if (leaver) buckets[band].leavers += 1
+    const { spans, left } = exposure(row, asof)
+    for (const [band, days] of spans) if (buckets[band]) buckets[band].days += days
+    if (left && buckets[left]) buckets[left].leavers += 1
   }
   let survival = 1
   const steps = []
@@ -129,9 +162,9 @@ export function buildReport(sync, leadRows, sendRows) {
   })
 
   const chatBooked = (row) => Boolean(row.bookedAt && row.bookedAt <= asof)
-  const us = compound(rows, usMember, (row) => dayDiff(row.deadline, row.firstSeen), usExposure, asof)
-  const cleaned = compound(rows, naturalMember, (row) => dayDiff(row.deadline, FREEZE), cleanedExposure, asof)
-  const already = rows.filter((row) => naturalMember(row) && naturalExposure(row, asof)[1] && row.sentAt).length
+  const us = compound(rows, usMember, usExposure, asof)
+  const cleaned = compound(rows, naturalMember, cleanedExposure, asof)
+  const already = rows.filter((row) => naturalMember(row) && row.leftAt && row.leftAt <= asof && row.sentAt).length
 
   const table = Object.fromEntries(['overdue', ...BAND_ORDER, '31+'].map((band) => [band, emptyCells()]))
   for (const row of rows) {
@@ -197,8 +230,8 @@ export function buildReport(sync, leadRows, sendRows) {
   for (let offset = spanDays; offset >= 0; offset -= 1) {
     const day = addDays(hel, -offset)
     const at = offset === 0 ? asof : new Date(`${day}T21:59:59Z`)
-    const u = offset === 0 ? us.total : compound(rows, (row) => usMember(row) && row.sentAt <= at, (row) => dayDiff(row.deadline, row.firstSeen), usExposure, at).total
-    const c = offset === 0 ? cleaned.total : compound(rows, naturalMember, (row) => dayDiff(row.deadline, FREEZE), cleanedExposure, at).total
+    const u = offset === 0 ? us.total : compound(rows, (row) => usMember(row) && row.sentAt <= at, usExposure, at).total
+    const c = offset === 0 ? cleaned.total : compound(rows, naturalMember, cleanedExposure, at).total
     const b = offset === 0 ? booked : rows.filter((row) => !row.holdout && row.sentAt && row.sentAt <= at && ((row.leftAt && row.leftAt <= at) || (row.bookedAt && row.bookedAt <= at))).length
     series.push({ day, us: u, cleaned: c, booked: b })
   }
