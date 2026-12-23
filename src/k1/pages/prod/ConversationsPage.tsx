@@ -11,7 +11,7 @@ import { outreachReply, stagingParts, whatsappRuns } from '../../data/stagingVie
 import { WaGlyph } from '../../ui/WaGlyph'
 import { canSeeCoverage, DeliveryTag, EmptyState, PreviewNote, ErrorState, fmtClock, fmtDay, fmtNum, fmtTime, RefreshButton, StatusTag, stepLabel, useDebounced, useProdData } from './shared'
 
-const FILTERS: ConversationFilter[] = ['all', 'open', 'no_answer', 'booked', 'left_list', 'left_quiet', 'stopped', 'closed', 'refused_gone', 'refused_elsewhere', 'refused_not_now']
+const FILTERS: ConversationFilter[] = ['all', 'open', 'no_answer', 'booked', 'left_list', 'left_quiet', 'stopped', 'closed', 'refused_gone', 'refused_elsewhere', 'refused_not_now', 'refused_data_removal']
 const PAGE = 50
 type PageCursor = { cursor: string | null; gone: string | null; notTheirs: string | null }
 const FIRST_PAGE: PageCursor = { cursor: null, gone: null, notTheirs: null }
@@ -94,7 +94,8 @@ export function ConversationsPage({ id, compact, notify }: {
           <Menu
             label={p.filterLabel}
             align="end"
-            items={FILTERS.map((value) => ({
+            // The data removal filter appears once the feed counts it.
+            items={FILTERS.filter((value) => value !== 'refused_data_removal' || list.data?.counts.refused_data_removal !== undefined).map((value) => ({
               label: p.filters[value],
               hint: list.data ? fmtNum(value === 'refused_gone' ? (list.data.counts.refused_gone ?? 0) + (list.data.counts.refused_not_theirs ?? 0) : (list.data.counts[value] ?? 0)) : undefined,
               heading: value === 'refused_gone' ? p.refusalHeading : undefined,
