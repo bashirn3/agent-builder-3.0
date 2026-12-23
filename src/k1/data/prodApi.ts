@@ -24,7 +24,7 @@ export type WhatsAppReach = {
   share_unreachable: number | null
 }
 export type ConversationStatus = 'open' | 'no_answer' | 'booked' | 'left_list' | 'stopped' | 'closed'
-export type ConversationFilter = 'all' | 'open' | 'no_answer' | 'booked' | 'left_list' | 'left_quiet' | 'stopped' | 'closed' | 'refused_gone' | 'refused_not_theirs' | 'refused_elsewhere' | 'refused_not_now'
+export type ConversationFilter = 'all' | 'open' | 'no_answer' | 'booked' | 'left_list' | 'left_quiet' | 'stopped' | 'closed' | 'refused_gone' | 'refused_not_theirs' | 'refused_elsewhere' | 'refused_not_now' | 'refused_data_removal'
 export type LeadStatus = 'waiting' | 'in_sequence' | 'replied' | 'booked' | 'left_list' | 'stopped' | 'failed' | 'holdout' | 'closed'
 export type Range = 'week' | 'month' | 'all'
 
@@ -95,7 +95,7 @@ export type ConversationItem = {
   reason_group?: string | null
 }
 
-export type ConversationList = { counts: Record<ConversationFilter, number>; items: ConversationItem[]; next_cursor: string | null }
+export type ConversationList = { counts: Record<Exclude<ConversationFilter, 'refused_data_removal'>, number> & { refused_data_removal?: number }; items: ConversationItem[]; next_cursor: string | null }
 
 export type ConversationDetail = {
   conversation: { id: string; status: ConversationStatus; outcome: string | null; reason: string | null; reason_group?: string | null; bot_build: string }

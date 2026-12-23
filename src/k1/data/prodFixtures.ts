@@ -153,7 +153,7 @@ function conversation(index: number, plan: Plan): StoredConversation {
   }
 }
 
-const REFUSAL_GROUPS = ['no longer has the vehicle', 'not their vehicle', 'inspected or booked elsewhere', 'not now or not needed']
+const REFUSAL_GROUPS = ['no longer has the vehicle', 'not their vehicle', 'inspected or booked elsewhere', 'not now or not needed', 'data removal request']
 const refusalGroup = (status: Plan, index: number) => (status === 'stopped' || status === 'left_list' || (status === 'open' && index % 2 === 0) ? REFUSAL_GROUPS[index % REFUSAL_GROUPS.length] : null)
 
 const STATUS_PLAN: Plan[] = ['booked', 'left_list', 'open', 'booked', 'handoff', 'no_answer', 'booked', 'stopped', 'no_answer', 'open', 'booked', 'no_answer', 'handoff', 'booked', 'no_answer', 'booked', 'stopped', 'no_answer', 'open', 'booked', 'no_answer', 'booked', 'no_answer', 'booked', 'open', 'no_answer']
@@ -223,7 +223,7 @@ const history = Array.from({ length: 10 }, (_, index) => {
   return { date: isoDay(now - index * DAY), sent, delivered: sent - failed, failed }
 })
 
-const REFUSAL_FILTERS: Record<string, string> = { refused_gone: REFUSAL_GROUPS[0], refused_not_theirs: REFUSAL_GROUPS[1], refused_elsewhere: REFUSAL_GROUPS[2], refused_not_now: REFUSAL_GROUPS[3] }
+const REFUSAL_FILTERS: Record<string, string> = { refused_gone: REFUSAL_GROUPS[0], refused_not_theirs: REFUSAL_GROUPS[1], refused_elsewhere: REFUSAL_GROUPS[2], refused_not_now: REFUSAL_GROUPS[3], refused_data_removal: REFUSAL_GROUPS[4] }
 const refusedIds = (filter: string) => new Set(CONVERSATIONS.filter((entry) => entry.detail.conversation.reason_group === REFUSAL_FILTERS[filter]).map((entry) => entry.item.id))
 const refused = (items: ConversationItem[], filter: string) => items.filter((item) => refusedIds(filter).has(item.id)).length
 
@@ -240,6 +240,7 @@ const counts = (items: ConversationItem[]) => ({
   refused_not_theirs: refused(items, 'refused_not_theirs'),
   refused_elsewhere: refused(items, 'refused_elsewhere'),
   refused_not_now: refused(items, 'refused_not_now'),
+  refused_data_removal: refused(items, 'refused_data_removal'),
 })
 
 function page<T>(items: T[], cursor: unknown, limit: unknown) {
@@ -434,6 +435,7 @@ function performance(range: Range): Performance {
       { label: 'not in their name', count: 1 },
       { label: 'already inspected', count: 1 },
       { label: 'booked elsewhere', count: 1 },
+      { label: 'data removal request', count: 1 },
     ],
   }
 }
