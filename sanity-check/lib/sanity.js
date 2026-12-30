@@ -142,7 +142,7 @@ function emptyCells() {
   return { m: [0, 0], a: [0, 0], h: [0, 0], waiting: 0 }
 }
 
-export function buildReport(sync, leadRows, sendRows) {
+export function buildReport(sync, leadRows, sendRows, outreachRows = []) {
   const asof = parseTs(sync.last_ok_at)
   if (!asof) throw new Error('missing_sync')
   const hel = helsinkiDay(asof)
@@ -262,6 +262,7 @@ export function buildReport(sync, leadRows, sendRows) {
     past,
     pastAll,
     sends,
+    outreach_days: outreachRows.map((row) => ({ day: String(row.day), delivered: Number(row.delivered), reminded: Number(row.reminded) })),
     checkDay,
     beforeVerdict: checkDay ? hel < checkDay : true,
     mostlyMessaged: BAND_ORDER.every((band) => table[band].m[1] > table[band].waiting),
@@ -285,7 +286,7 @@ export async function loadReport(token) {
     if (!response.ok) throw new Error('query_failed')
     return response.json()
   }
-  const [settings, leads, sends] = await Promise.all([
+  const [settings, leads, sends, outreach] = await Promise.all([
     query("select value from k1_prod_settings where key = 'lead_sync'"),
     query(`
       with msgs as (
@@ -326,6 +327,15 @@ export async function loadReport(token) {
         and (l.deadline - l.first_seen_on) < 14
       group by 1
     `),
+    query(`
+      select to_char(sent_at at time zone 'Europe/Helsinki', 'YYYY-MM-DD') as day,
+             count(*) as delivered,
+             count(*) filter (where step like 'reminder%') as reminded
+      from k1_prod_messages_out
+      where env = 'live' and sent_at is not null and status in ('sent','delivered','read')
+      group by 1
+      order by 1
+    `),
   ])
-  return buildReport(settings[0].value, leads, sends)
+  return buildReport(settings[0].value, leads, sends, outreach)
 }
