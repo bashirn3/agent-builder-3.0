@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { fetchMeasure, fillOutreach } from '../../data/measureApi'
 import { isSample, prodApi, type Range } from '../../data/prodApi'
 import { locale, useCopy } from '../../i18n'
 import { href } from '../../routes'
@@ -23,8 +24,13 @@ export function HomePage() {
   const today = helsinkiToday()
   const [range, setRange] = useState<Range>('week')
   const { data, error, loading, refreshing, reload } = useProdData((signal, mode) => prodApi.home({ range }, signal, mode !== 'load'), [range], true)
+  const outreach = useProdData(
+    (signal, mode) => isSample('home') ? Promise.resolve([]) : fetchMeasure(signal, mode !== 'load').then((report) => report.outreach_days ?? []).catch(() => []),
+    [], true,
+  )
   const week = data?.this_week
-  const days = (week?.bookings_per_day ?? []).filter((day) => day.day.slice(0, 10) <= today)
+  const days = fillOutreach((week?.bookings_per_day ?? []).filter((day) => day.day.slice(0, 10) <= today), outreach.data ?? [])
+  const deliveredTotal = Math.max(week?.delivered ?? 0, days.reduce((sum, day) => sum + (day.delivered ?? 0), 0))
   const byDay = days.length > 0
   const points = byDay
     ? days.map((day) => ({ key: day.day, booked: day.booked, delivered: day.delivered, reminded: day.reminded ?? 0 }))
@@ -33,7 +39,7 @@ export function HomePage() {
 
   return (
     <div className="k1-page k1-prod">
-      <ProdHead title={t.nav.homePage} description={t.prod.describe.home} sample={isSample('home')} onRefresh={reload} refreshing={refreshing}>
+      <ProdHead title={t.nav.homePage} description={t.prod.describe.home} sample={isSample('home')} onRefresh={() => { reload(); outreach.reload() }} refreshing={refreshing}>
         <div className="k1-segmented" role="group" aria-label={p.range}>
           {RANGES.map((value) => (
             <button key={value} type="button" className={range === value ? 'is-active' : undefined} aria-pressed={range === value} onClick={() => setRange(value)}>{p.ranges[value]}</button>
@@ -43,7 +49,7 @@ export function HomePage() {
       {loading ? <CardsSkeleton /> : error && !data ? <ErrorState error={error} onRetry={reload} /> : data && (
         <>
           <div className="k1-stat-cards k1-stat-cards--five">
-            <StatCard icon={<Check size={14} />} label={t.prod.funnel.delivered} value={fmtNum(data.this_week.delivered)} />
+            <StatCard icon={<Check size={14} />} label={t.prod.funnel.delivered} value={fmtNum(deliveredTotal)} />
             <StatCard icon={<Users size={14} />} label={t.prod.funnel.reached} value={fmtNum(data.this_week.reached ?? 0)} />
             <StatCard icon={<MessagesSquare size={14} />} label={t.prod.funnel.replied} value={fmtNum(data.this_week.replied)} />
             <StatCard icon={<CalendarDays size={14} />} label={t.prod.funnel.booked} value={fmtNum(data.this_week.booked_customers ?? data.this_week.booked)} />
