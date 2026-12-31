@@ -184,7 +184,7 @@ export function InfoTip({ text, label }: { text: string; label: string }) {
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
   }, [open])
   return (
-    <span className="k1-info" ref={root} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+    <span className="k1-info" ref={root} onPointerEnter={(event) => { if (event.pointerType === 'mouse') setOpen(true) }} onPointerLeave={(event) => { if (event.pointerType === 'mouse') setOpen(false) }}>
       <button type="button" className="k1-icon-btn k1-info__btn" aria-label={label} aria-expanded={open} aria-describedby={open ? id : undefined} onClick={() => setOpen((value) => !value)}>
         <Info size={15} />
       </button>
