@@ -101,8 +101,9 @@ function Report({ data, timing, byDeadline }: { data: Performance; timing: Timin
   const t = useCopy()
   const p = t.prod.optimise
   const [stationQuery, setStationQuery] = useState('')
-  const bookingRate = byDeadline ? byDeadline.rate : data.funnel.rate
-  const bookingHint = byDeadline ? t.prod.home.byDeadlineCount(fmtNum(byDeadline.booked), fmtNum(byDeadline.people)) : undefined
+  const inWindow = byDeadline?.on_time ?? byDeadline
+  const bookingRate = inWindow ? inWindow.rate : data.funnel.rate
+  const bookingHint = inWindow ? t.prod.home.byDeadlineCount(fmtNum(inWindow.booked), fmtNum(inWindow.people)) : undefined
   const f = data.funnel
   const off = timing ? reminderSwitchedOff(timing) : new Set<Step>()
   const peopleSent = f.people_messaged ?? f.sent

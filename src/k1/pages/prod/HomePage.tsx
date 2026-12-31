@@ -74,7 +74,7 @@ export function HomePage() {
           <div className="k1-prod-grid k1-prod-grid--two">
             <Card title={p.bookingRate} aside={<InfoTip text={p.bookingRateTip} label={p.bookingRate} />}>
               {(() => {
-                const byDeadline = data.value.by_deadline
+                const byDeadline = data.value.by_deadline?.on_time ?? data.value.by_deadline
                 const rate = byDeadline ? byDeadline.rate : data.value.rate
                 return (
                   <>
