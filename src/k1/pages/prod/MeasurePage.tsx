@@ -12,6 +12,7 @@ const dash = (band: string) => band.replace('-', '–')
 const pct = (value: number) => `${value.toFixed(1)}%`
 const tenth = (value: number) => Math.round(value * 10) / 10
 const measuredPct = (value: number) => `${tenth(value)}%`
+const whole = (value: number) => `${Math.round(value)}%`
 const points = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value)}pp`
 
 // "6:51am UK, Friday 4 December 2026" in English, "19.30 FI, maanantaina 7. joulukuuta 2026" in Finnish.
@@ -64,7 +65,7 @@ const GREY = '#94a3b8'
 function Chart({ report, data, t }: { report: MeasureReport; data: DeadlineWeeks; t: Copy['measure'] }) {
   const { weeks, holdout } = data
   const measured = weeks.map((week) => week.rate * 100)
-  const held = holdout === null ? null : Math.round(holdout * 100)
+  const held = holdout === null ? null : holdout * 100
   const top = Math.ceil((Math.max(...measured, report.us, report.cleaned, held ?? 0) * 1.25) / 10) * 10
   return (
     <Card title={t.chartTitle}>
@@ -77,7 +78,7 @@ function Chart({ report, data, t }: { report: MeasureReport; data: DeadlineWeeks
           { key: 'messaged', label: t.messaged, color: BLUE, values: measured },
           ...(held === null ? [] : [{ key: 'holdout', label: t.holdout, color: GREY, values: weeks.map(() => held), thin: true }]),
         ]}
-        format={measuredPct}
+        format={(value) => (value === held ? whole(value) : measuredPct(value))}
         projections={[
           { key: 'messaged', label: t.messaged, to: report.us, text: pct(report.us) },
           ...(held === null ? [] : [{ key: 'holdout', label: t.holdout, to: report.cleaned, text: pct(report.cleaned) }]),
