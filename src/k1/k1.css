@@ -1506,3 +1506,18 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
 @media (max-width: 760px) {
   .k1-measure__pair { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 }
+@media (max-width: 600px) {
+  .k1-measure__cards .k1-stat-card { padding: 12px 10px 14px; }
+  .k1-measure__cards .k1-stat-card__label { padding-right: 0; }
+  .k1-measure__cards .k1-stat-card__label svg { display: none; }
+  .k1-measure__cards .k1-stat-card__info { top: 10px; right: 2px; }
+  .k1-measure__cards .k1-info__btn { width: 24px; height: 24px; }
+  .k1-measure__cards .k1-info__tip { position: fixed; top: auto; left: 16px; right: 16px; width: auto; max-width: none; margin-top: 30px; }
+}
+@media (max-width: 359px) {
+  .k1-stat-cards.k1-measure__cards { gap: 6px; }
+  .k1-measure__cards .k1-stat-card { padding-inline: 8px; }
+  .k1-measure__cards .k1-stat-card__label { font-size: 12px; }
+  .k1-measure__cards .k1-stat-card__value { font-size: 20px; }
+  .k1-measure__cards .k1-stat-card__info { right: 0; }
+}
