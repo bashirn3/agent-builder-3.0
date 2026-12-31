@@ -10,7 +10,8 @@ const UPCOMING: Band[] = ['0-7', '7-14', '14-21', '21-30']
 const PAST: PastBand[] = ['1-7', '8-14', '15-21', '22-30', '31-40']
 const dash = (band: string) => band.replace('-', '–')
 const pct = (value: number) => `${value.toFixed(1)}%`
-const whole = (value: number) => `${Math.round(value)}%`
+const tenth = (value: number) => Math.round(value * 10) / 10
+const measuredPct = (value: number) => `${tenth(value)}%`
 const points = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value)}pp`
 
 // "6:51am UK, Friday 4 December 2026" in English, "19.30 FI, maanantaina 7. joulukuuta 2026" in Finnish.
@@ -63,7 +64,7 @@ const GREY = '#94a3b8'
 function Chart({ report, data, t }: { report: MeasureReport; data: DeadlineWeeks; t: Copy['measure'] }) {
   const { weeks, holdout } = data
   const measured = weeks.map((week) => week.rate * 100)
-  const held = holdout === null ? null : holdout * 100
+  const held = holdout === null ? null : Math.round(holdout * 100)
   const top = Math.ceil((Math.max(...measured, report.us, report.cleaned, held ?? 0) * 1.25) / 10) * 10
   return (
     <Card title={t.chartTitle}>
@@ -76,7 +77,7 @@ function Chart({ report, data, t }: { report: MeasureReport; data: DeadlineWeeks
           { key: 'messaged', label: t.messaged, color: BLUE, values: measured },
           ...(held === null ? [] : [{ key: 'holdout', label: t.holdout, color: GREY, values: weeks.map(() => held), thin: true }]),
         ]}
-        format={whole}
+        format={measuredPct}
         projections={[
           { key: 'messaged', label: t.messaged, to: report.us, text: pct(report.us) },
           ...(held === null ? [] : [{ key: 'holdout', label: t.holdout, to: report.cleaned, text: pct(report.cleaned) }]),
@@ -92,7 +93,7 @@ function Chart({ report, data, t }: { report: MeasureReport; data: DeadlineWeeks
 }
 
 function View({ report, weeks, weeksLoading, t }: { report: MeasureReport; weeks: DeadlineWeeks | null; weeksLoading: boolean; t: Copy['measure'] }) {
-  const measuredMessaged = weeks?.messaged == null ? null : Math.round(weeks.messaged * 100)
+  const measuredMessaged = weeks?.messaged == null ? null : tenth(weeks.messaged * 100)
   const measuredHoldout = weeks?.holdout == null ? null : Math.round(weeks.holdout * 100)
   const measured = (value: string | null) => value === null ? '\u00a0' : t.measured(value)
   const soFar = (value: string | null) => value === null ? '\u00a0' : t.measuredSoFar(value)
@@ -100,14 +101,14 @@ function View({ report, weeks, weeksLoading, t }: { report: MeasureReport; weeks
     <>
       {!report.ok_sync && <p className="k1-prod-note" role="note">{t.syncWarning}</p>}
       <div className="k1-stat-cards k1-stat-cards--three k1-measure__cards">
-        <StatCard icon={<MessageCircle size={14} />} label={t.messaged} info={<InfoTip label={t.moreInfo} text={t.messagedInfo} />} value={pct(report.us)} hint={soFar(measuredMessaged === null ? null : whole(measuredMessaged))} />
-        <StatCard icon={<Users size={14} />} label={t.holdout} info={<InfoTip label={t.moreInfo} text={t.holdoutInfo} />} value={pct(report.cleaned)} hint={soFar(measuredHoldout === null ? null : whole(measuredHoldout))} />
+        <StatCard icon={<MessageCircle size={14} />} label={t.messaged} info={<InfoTip label={t.moreInfo} text={t.messagedInfo} />} value={pct(report.us)} hint={soFar(measuredMessaged === null ? null : measuredPct(measuredMessaged))} />
+        <StatCard icon={<Users size={14} />} label={t.holdout} info={<InfoTip label={t.moreInfo} text={t.holdoutInfo} />} value={pct(report.cleaned)} hint={soFar(measuredHoldout === null ? null : measuredPct(measuredHoldout))} />
         <StatCard
           icon={<CheckCheck size={14} />}
           label={t.uplift}
           info={<InfoTip label={t.moreInfo} text={t.upliftInfo} />}
           value={points(Math.round(report.us - report.cleaned))}
-          hint={measured(measuredMessaged === null || measuredHoldout === null ? null : points(measuredMessaged - measuredHoldout))}
+          hint={measured(measuredMessaged === null || measuredHoldout === null ? null : points(tenth(measuredMessaged - measuredHoldout)))}
         />
       </div>
 
