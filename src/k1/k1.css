@@ -1411,6 +1411,7 @@ button.k1-prod-date:hover { background: var(--k1-hover); }
   .k1-prod-head__end { margin-left: 0; width: 100%; flex-wrap: wrap; justify-content: space-between; }
   .k1-prod-copy { order: 1; width: 100%; }
   .k1-prod-head__end:not(:has(.k1-segmented, .k1-prod-date)) { position: absolute; top: 20px; right: 16px; width: auto; }
+  .k1-prod-head:not(:has(.k1-segmented, .k1-prod-date)) .k1-prod-head__text { padding-right: 56px; }
   .k1-prod-head__end .k1-prod-date { flex: 1; min-height: 44px; }
   .k1-prod-head__end .k1-segmented { flex: 1 1 100%; height: 44px; }
   .k1-prod-head__end .k1-segmented button { height: 38px; }
